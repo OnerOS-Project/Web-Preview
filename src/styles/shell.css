@@ -389,6 +389,10 @@
 }
 
 /* The card of the DE, without a password: the preview has no accounts. */
+/* These accents are too dark for a line on the card. */
+body.win95-mode .de-lock { --lock-line: #8ab4ff; }
+body.winxp-mode .de-lock { --lock-line: #6ea1f7; }
+
 .de-lock-card {
   display: flex;
   align-items: center;
@@ -409,7 +413,7 @@
   justify-content: center;
   width: 78px;
   height: 78px;
-  border: 2px solid var(--color-accent, #47b895);
+  border: 2px solid var(--lock-line, var(--color-accent, #47b895));
   border-radius: 50%;
   background: #1c1e24;
 }
@@ -459,7 +463,7 @@
   min-width: 0;
   height: 46px;
   padding: 0 16px;
-  border: 2px solid var(--color-accent, #47b895);
+  border: 2px solid var(--lock-line, var(--color-accent, #47b895));
   border-radius: 10px;
   outline: none;
   background: #1c1e24;
