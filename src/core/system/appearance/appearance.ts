@@ -27,6 +27,7 @@ import {
   restoreAccentColor,
   removeInjectedAccentStyle,
 } from './accent';
+import { updateFavicon } from './favicon';
 import { applyPreferences, resetPreferences } from '../preferences/desktopPreferences';
 
 // ===== Theme Application =====
@@ -68,6 +69,7 @@ export function setTheme(themeId: number): number {
   } else {
     // Clear inline accent overrides so theme CSS variables take effect
     clearInlineAccentStyles();
+    updateFavicon(theme.accentColor);
   }
 
   localStorage.setItem(STORAGE_KEYS.THEME, String(validId));
@@ -196,6 +198,7 @@ export function restoreAppearance(): number {
 
   // Restore accent color only if theme supports it
   const theme = getThemeById(themeId);
+  updateFavicon(theme.accentColor);
   if (theme.supportsAccentColors) {
     restoreAccentColor();
   } else {

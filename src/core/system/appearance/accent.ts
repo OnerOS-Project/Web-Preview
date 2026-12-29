@@ -6,6 +6,7 @@
  * No runtime style injection — all rendering via CSS variables.
  */
 
+import { updateFavicon } from './favicon';
 import { STORAGE_KEYS } from '../../../constants';
 
 /** Default accent color */
@@ -36,7 +37,7 @@ function clamp(value: number): number {
  * Lighten or darken a hex color by a percentage.
  * Positive percentage = lighten, negative = darken.
  */
-function shiftLightness(hex: string, percent: number): string {
+export function shiftLightness(hex: string, percent: number): string {
   const rgb = hexToRgb(hex);
   if (!rgb) return hex;
   const factor = percent / 100;
@@ -114,6 +115,7 @@ export function applyAccentColor(color: string): void {
   body.style.setProperty('--fv-accent-contrast', accentContrast(color));
 
   localStorage.setItem(STORAGE_KEYS.ACCENT_COLOR, color);
+  updateFavicon(color);
 }
 
 /**

@@ -51,3 +51,15 @@ test('settings change the theme and keep it after a reload', async ({ desktop, p
   await page.reload();
   await expect(page.locator('#os-taskbar')).toHaveClass(/win95-theme/);
 });
+
+test('the tab icon takes the chosen accent colour and keeps it', async ({ desktop, page }) => {
+  const icon = page.locator('link[rel="icon"][type="image/svg+xml"]');
+  await desktop.start();
+  await page.evaluate(() => localStorage.setItem('os_accent_color', '#ff8800'));
+  await page.reload();
+  await expect(icon).toHaveAttribute('href', /%23ff8800/);
+  for (const file of ['favicon.svg', 'favicon.ico', 'apple-touch-icon.png', 'logo192.png', 'logo512.png']) {
+    const type = (await page.request.get(`/${file}`)).headers()['content-type'];
+    expect(type, file).toContain('image/');
+  }
+});
