@@ -435,6 +435,9 @@ const AboutPage: React.FC = () => (
       <Row title="Tools" description="System utilities and developer tools">
         <button type="button" className="de-button" onClick={() => openApp('toolsapp')}>Open</button>
       </Row>
+      <Row title="Welcome window" description="About this preview and what is new">
+        <button type="button" className="de-button" onClick={() => openApp('welcome')}>Open</button>
+      </Row>
       <Row title="Source code" description="github.com/OnerOS-Project/Web-Preview">
         <a className="de-button" href="https://github.com/OnerOS-Project/Web-Preview" target="_blank" rel="noreferrer">Open</a>
       </Row>

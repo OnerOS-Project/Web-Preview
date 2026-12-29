@@ -1,5 +1,5 @@
 # OnerOS - One OS For Your Devices
-### Web Preview v4.0.1
+### Web Preview v4.1.0
 
 A web-based desktop environment with window management, themed apps, and a modular architecture.
 
@@ -11,6 +11,7 @@ A web-based desktop environment with window management, themed apps, and a modul
 - **Accent Colors** — User-configurable accent that propagates to every internal app
 - **Wallpaper System** — Pictures of OnerOS DE or a solid color background
 - **OnerOS DE Layout** — Top panel with search and action center, dock, notifications, lock screen (theme OnerOS 2026)
+- **Login and Welcome** — Login screen with an optional demo password, and a welcome window about the preview
 - **System Surfaces** — Taskbar, Start Menu, Clock, App Switcher with context menus
 - **Responsive** — Works on desktop, tablet, and mobile with fixed taskbar on touch devices
 - **Internal Apps** — Settings, Personalization, Tools, DevZone, Linux Mode, MPlayer, WinSync, KDialer

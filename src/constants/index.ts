@@ -1,5 +1,8 @@
 /** Shown on the desktop and in Settings; keep it equal to package.json. */
-export const APP_VERSION = '4.0.1';
+export const APP_VERSION = '4.1.0';
+
+export const PREVIEW_REPOSITORY_URL = 'https://github.com/OnerOS-Project/Web-Preview';
+export const DE_REPOSITORY_URL = 'https://github.com/OnerOS-Project/OnerOS-DE';
 
 export const WINDOW_DEFAULTS = {
   MIN_WIDTH: 152,

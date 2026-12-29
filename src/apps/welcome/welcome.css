@@ -1,0 +1,92 @@
+.welcome-app {
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: left;
+}
+
+.welcome-app h2 {
+  margin: 0 0 8px;
+  font-size: 22px;
+  line-height: 1.25;
+}
+
+.welcome-app h2 span {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.welcome-app p {
+  margin: 0 0 14px;
+}
+
+.welcome-notice {
+  display: flex;
+  gap: 10px;
+  padding: 10px 12px;
+  border-left: 3px solid #f59e0b;
+  background: rgba(245, 158, 11, 0.14);
+}
+
+.welcome-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.welcome-app .os-app-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-decoration: none;
+}
+
+.welcome-links .os-app-btn:not(.os-app-btn-primary) {
+  border: 1px solid var(--border-default);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+}
+
+.welcome-app h4 {
+  margin: 0 0 4px;
+  font-size: 13px;
+}
+
+.welcome-app ul {
+  margin: 0 0 12px;
+  padding-left: 20px;
+}
+
+.welcome-app ul:last-child {
+  margin-bottom: 0;
+}
+
+.welcome-foot {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 12px;
+  padding: 10px 20px;
+  border-top: 1px solid var(--border-default);
+}
+
+.welcome-foot label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  cursor: pointer;
+}
+
+.welcome-foot input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--color-accent);
+}
+
+.welcome-foot small {
+  flex: 1;
+  color: var(--text-muted);
+  text-align: right;
+}

@@ -9,6 +9,7 @@ import { useTheme } from '../../appearance';
 import { MAX_QUICK_LAUNCH, setPreferences, usePreferences } from '../../preferences/desktopPreferences';
 import { pinApp, unpinApp, usePinnedApps } from '../../preferences/taskbarPreferences';
 import { searchSystem } from '../../search';
+import { PREVIEW_REPOSITORY_URL } from '../../../../constants';
 import { lockScreen, powerOff, reloadDesktop, restart } from '../../session';
 
 export interface StartMenuProps {
@@ -40,8 +41,6 @@ const POWER_ACTIONS: PowerAction[] = [
   { label: 'Restart', icon: 'restart', question: 'All windows will close and OnerOS starts again.', run: restart },
   { label: 'Power off', icon: 'power', question: 'All windows will close.', run: powerOff },
 ];
-
-const GITHUB_URL = 'https://github.com/OnerOS-Project/Web-Preview';
 
 const StartMenu: React.FC<StartMenuProps> = ({ onClose, menuButtonRef, openWindow }) => {
   const menuRef = useRef<HTMLDivElement>(null);
@@ -249,7 +248,7 @@ const StartMenu: React.FC<StartMenuProps> = ({ onClose, menuButtonRef, openWindo
           );
         })}
         <div className="fv-startmenu-footer-spacer" />
-        {footerButton('GitHub', 'github', () => { window.open(GITHUB_URL, '_blank', 'noopener'); })}
+        {footerButton('GitHub', 'github', () => { window.open(PREVIEW_REPOSITORY_URL, '_blank', 'noopener'); })}
         {footerButton('Personalization', 'palette', () => launch(() => openWindow('personalization')))}
         {footerButton('Settings', 'settings', () => launch(() => openWindow('settings')))}
         {footerButton('Lock screen', 'lock', () => launch(lockScreen))}

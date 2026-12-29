@@ -33,6 +33,8 @@ export interface DesktopPreferences {
   loginAtStart: boolean;
   /** Ask for the demo password on the login and lock screen. */
   askPassword: boolean;
+  /** Open the welcome window after startup. */
+  welcomeAtStart: boolean;
   quickLaunch: string[];
 }
 
@@ -57,6 +59,7 @@ export const DEFAULT_PREFERENCES: DesktopPreferences = {
   lockAfter: 0,
   loginAtStart: true,
   askPassword: false,
+  welcomeAtStart: true,
   quickLaunch: ['google', 'linuxmode', 'mplayer'],
 };
 

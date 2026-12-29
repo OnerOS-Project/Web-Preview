@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import type { DesktopRuntimeProps } from './desktop.types';
 import { BackgroundLayer, SystemSurfaceLayer } from './layers';
 import { WindowManager } from '../windowManager';
@@ -9,8 +9,9 @@ import LockScreen from '../system/sessionLayer/LockScreen';
 import PowerScreen from '../system/sessionLayer/PowerScreen';
 import SystemEffects from '../system/sessionLayer/SystemEffects';
 import { useIdleLock } from '../system/sessionLayer/useIdleLock';
+import { openApp } from '../system/session';
 import { restoreAppearance, useTheme } from '../system/appearance';
-import { usePreferences } from '../system/preferences/desktopPreferences';
+import { getPreferences, usePreferences } from '../system/preferences/desktopPreferences';
 
 const DesktopRuntime: React.FC<DesktopRuntimeProps> = ({ children, isBooted = true }) => {
   const { showTopBar } = useTheme();
@@ -37,6 +38,13 @@ const DesktopRuntime: React.FC<DesktopRuntimeProps> = ({ children, isBooted = tr
       window.removeEventListener('os:power_off', handlePowerOff);
     };
   }, []);
+
+  const isWelcomed = useRef(false);
+  useEffect(() => {
+    if (!isBooted || !hasLoggedIn || isWelcomed.current) return;
+    isWelcomed.current = true;
+    if (getPreferences().welcomeAtStart) openApp('welcome');
+  }, [isBooted, hasLoggedIn]);
 
   useIdleLock(lockAfter, isBooted && !isLocked && !isOff);
 
