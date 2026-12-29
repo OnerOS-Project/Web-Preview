@@ -4,27 +4,26 @@ import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 import './app.css';
 import App from './app';
 import Settings from './apps/settings/settings';
+import { restoreAppearance } from './core/system/appearance';
 import reportWebVitals from './reportWebVitals';
 
 
-export default function AppRouting() {
-  const router = createBrowserRouter([
-    {
-      path: '/',
-      element: <App />,
-      children: [
-        {
-          index: true,
-          element: <App />,
-        },
-      ],
+const router = createBrowserRouter([
+  {
+    path: '/',
+    element: <App />,
+  },
+  {
+    path: '/internal/app/settings',
+    loader: () => {
+      restoreAppearance();
+      return null;
     },
-    {
-      path: '/internal/app/settings',
-      element: <Settings />,
-    },
-  ]);
+    element: <Settings />,
+  },
+]);
 
+export default function AppRouting() {
   return (
     <div
       style={{

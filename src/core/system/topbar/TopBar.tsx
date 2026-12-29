@@ -1,225 +1,164 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import type { ScreenEdge } from '../layout';
-import { QuickPanel } from '../quickPanels';
-import type { SystemPanelId } from '../quickPanels';
-import ClockPanel from '../quickPanels/ClockPanel/ClockPanel';
-import WeatherPanel from '../quickPanels/WeatherPanel/WeatherPanel';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Icon } from '../../../components/Icon';
+import type { WindowManagerContextValue } from '../../windowManager/windowManager.types';
+import { WORKSPACE_COUNT } from '../../windowManager/WindowManager';
+import { getWindowRect, panelHeight } from '../../windowManager/workArea';
+import { useDismiss } from '../../../hooks/useDismiss';
+import { useNow } from '../../../hooks/useNow';
+import { useOnline } from '../../../hooks/useOnline';
+import { setPreferences, usePreferences } from '../preferences/desktopPreferences';
+import { useNotifications } from '../notifications';
+import { ActionCenter } from '../quickPanels';
 import SearchPanel from '../search/SearchPanel';
-import { WeatherService } from '../weather';
-import type { WeatherData, WeatherStatus } from '../weather';
+import type { SearchPanelHandle } from '../search/SearchPanel';
+import { lockScreen } from '../session';
+import { useBarHiding } from '../useBarHiding';
 
-export interface TopBarProps {
-  className?: string;
-  edge?: ScreenEdge;
-  openWindow?: (appId: string) => void;
-}
+export type TopBarProps = WindowManagerContextValue;
 
-const WeatherSurface: React.FC<{
-  onPanelChange: (id: SystemPanelId) => void;
-  activePanel: SystemPanelId;
-}> = ({ onPanelChange, activePanel }) => {
-  const [status, setStatus] = useState<WeatherStatus>('loading');
-  const [data, setData] = useState<WeatherData | null>(null);
-  const triggerRef = useRef<HTMLDivElement>(null);
+const WORKSPACES = Array.from({ length: WORKSPACE_COUNT }, (_, i) => i + 1);
 
+/** The top panel of OnerOS 2026: workspaces, search, status and clock. */
+const TopBar: React.FC<TopBarProps> = ({
+  windows, focusedWindowId, workspace, workArea, openWindow, setWorkspace, moveToWorkspace,
+}) => {
+  const now = useNow();
+  const isOnline = useOnline();
+  const prefs = usePreferences();
+  const { unreadCount } = useNotifications();
+  const [query, setQuery] = useState('');
+  const [openPanel, setOpenPanel] = useState<'search' | 'center' | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const searchRef = useRef<HTMLDivElement>(null);
+  const searchPanelRef = useRef<SearchPanelHandle>(null);
+  const statusRef = useRef<HTMLButtonElement>(null);
+  const centerRef = useRef<HTMLDivElement>(null);
+
+  const isSearchOpen = openPanel === 'search';
+  const isCenterOpen = openPanel === 'center';
+
+  const closeSearch = useCallback(() => {
+    setOpenPanel(null);
+    setQuery('');
+    inputRef.current?.blur();
+  }, []);
+  const closeCenter = useCallback(() => setOpenPanel(null), []);
+
+  useDismiss(isSearchOpen, closeSearch, searchRef);
+  useDismiss(isCenterOpen, closeCenter, centerRef, statusRef);
+
+  const isCovered = useMemo(
+    () => windows.some(w => !w.isMinimized && !w.isClosing && w.workspace === workspace &&
+      getWindowRect(w, workArea).top < panelHeight()),
+    [windows, workspace, workArea]
+  );
+  const { isHidden, hoverProps } = useBarHiding(prefs.panelHiding === 'overlap', isCovered, openPanel !== null);
+
+  // Ctrl+K search, Ctrl+Alt+S search, Ctrl+Alt+L lock, Ctrl+Alt+1..4 workspaces
   useEffect(() => {
-    const service = new WeatherService(null);
-    service.getWeather().then(result => {
-      if (result) {
-        setData(result);
-        setStatus('success');
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const digit = /^Digit([1-4])$/.exec(e.code);
+      const isGlobal = e.ctrlKey && e.altKey && !e.getModifierState('AltGraph');
+      if (((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k') || (isGlobal && e.code === 'KeyS')) {
+        inputRef.current?.focus();
+      } else if (isGlobal && e.code === 'KeyL') {
+        lockScreen();
+      } else if (isGlobal && digit) {
+        const target = Number(digit[1]);
+        if (e.shiftKey && focusedWindowId) moveToWorkspace(focusedWindowId, target);
+        else setWorkspace(target);
       } else {
-        const hour = new Date().getHours();
-        const isNight = hour < 6 || hour >= 20;
-        setData({
-          temperature: isNight ? 18 : 24,
-          condition: isNight ? 'Clear' : 'Sunny',
-          icon: isNight ? '\u263D' : '\u2600',
-          location: 'OnerOS',
-        });
-        setStatus('success');
+        return;
       }
-    });
-  }, []);
-
-  const handleClick = () => {
-    onPanelChange(activePanel === 'weather' ? null : 'weather');
-  };
-
-  if (status === 'loading') {
-    return (
-      <div className="fv-weather" aria-label="Weather loading">
-        <span className="fv-weather-temp">--{'\u00B0'}</span>
-        <span className="fv-weather-label">Loading...</span>
-      </div>
-    );
-  }
-
-  return (
-    <>
-      <div
-        ref={triggerRef}
-        className="fv-weather fv-weather--trigger"
-        aria-label={`Weather: ${data?.condition} ${data?.temperature} degrees. Click for details.`}
-        onClick={handleClick}
-        role="button"
-        tabIndex={0}
-        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') handleClick(); }}
-      >
-        <span className="fv-weather-icon">{data?.icon || '\u2600'}</span>
-        <span className="fv-weather-temp">{data?.temperature}{'\u00B0'}</span>
-        <span className="fv-weather-label">{data?.location || 'OnerOS'}</span>
-      </div>
-      <QuickPanel id="weather" activePanel={activePanel} onOpen={onPanelChange} onClose={() => onPanelChange(null)} triggerRef={triggerRef} align="left">
-        <WeatherPanel />
-      </QuickPanel>
-    </>
-  );
-};
-
-/**
- * Search surface — opens SearchPanel as a system panel.
- */
-const SearchSurface: React.FC<{
-  openWindow?: (appId: string) => void;
-  onPanelChange: (id: SystemPanelId) => void;
-  activePanel: SystemPanelId;
-}> = ({ openWindow, onPanelChange, activePanel }) => {
-  const triggerRef = useRef<HTMLDivElement>(null);
-  const isSearchOpen = activePanel === 'search';
-
-  const handleClick = () => {
-    onPanelChange(isSearchOpen ? null : 'search');
-  };
-
-  return (
-    <>
-      <div
-        ref={triggerRef}
-        className={`fv-search ${isSearchOpen ? 'fv-search--focused' : ''} fv-weather--trigger`}
-        onClick={handleClick}
-        role="button"
-        tabIndex={0}
-        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') handleClick(); }}
-        aria-label="Search OnerOS"
-        aria-expanded={isSearchOpen}
-      >
-        <FontAwesomeIcon icon={require('@fortawesome/free-solid-svg-icons').faSearch} className="fv-search-icon" />
-        <span className="fv-search-placeholder">Search OnerOS...</span>
-      </div>
-      {isSearchOpen && openWindow && (
-        <QuickPanel id="search" activePanel={activePanel} onOpen={onPanelChange} onClose={() => onPanelChange(null)} triggerRef={triggerRef} align="center">
-          <SearchPanel openWindow={openWindow} onClose={() => onPanelChange(null)} />
-        </QuickPanel>
-      )}
-    </>
-  );
-};
-
-const TopBar: React.FC<TopBarProps> = ({ className = '', openWindow }) => {
-  const [time, setTime] = useState(new Date());
-  const [isHidden, setIsHidden] = useState(false);
-  const [isHovering, setIsHovering] = useState(false);
-  const [activePanel, setActivePanel] = useState<SystemPanelId>(null);
-  const hideTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const clockTriggerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const timer = setInterval(() => setTime(new Date()), 1000);
-    return () => clearInterval(timer);
-  }, []);
-
-  // Ctrl+K to open search
-  useEffect(() => {
-    const handleGlobalKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
-        e.preventDefault();
-        setActivePanel(prev => prev === 'search' ? null : 'search');
-      }
+      e.preventDefault();
     };
-    window.addEventListener('keydown', handleGlobalKeyDown);
-    return () => window.removeEventListener('keydown', handleGlobalKeyDown);
-  }, []);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [focusedWindowId, moveToWorkspace, setWorkspace]);
 
-  const checkWindowCoverage = useCallback(() => {
-    let covered = false;
-    document.querySelectorAll('.window').forEach((win) => {
-      const el = win as HTMLElement;
-      const rect = el.getBoundingClientRect();
-      if (el.classList.contains('maximized') || (rect.top <= 0 && rect.height > 100)) covered = true;
-    });
-    return covered;
-  }, []);
-
-  // Disable auto-hide on touch/mobile — TopBar always visible
-  const isTouchDevice = typeof window !== 'undefined' && ('ontouchstart' in window || navigator.maxTouchPoints > 0);
-
-  useEffect(() => {
-    if (isTouchDevice) return;
-    const interval = setInterval(() => { if (!isHovering) setIsHidden(checkWindowCoverage()); }, 500);
-    return () => clearInterval(interval);
-  }, [checkWindowCoverage, isHovering, isTouchDevice]);
-
-  const handleMouseEnter = useCallback(() => {
-    setIsHovering(true);
-    setIsHidden(false);
-    if (hideTimeoutRef.current) clearTimeout(hideTimeoutRef.current);
-  }, []);
-
-  const handleMouseLeave = useCallback(() => {
-    setIsHovering(false);
-    hideTimeoutRef.current = setTimeout(() => setIsHidden(checkWindowCoverage()), 300);
-  }, [checkWindowCoverage]);
-
-  useEffect(() => () => { if (hideTimeoutRef.current) clearTimeout(hideTimeoutRef.current); }, []);
-
-  const handlePanelChange = useCallback((id: SystemPanelId) => {
-    setActivePanel(id);
-  }, []);
-
-  const timeStr = time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  const dateStr = time.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+  const time = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const date = now.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'long' });
+  const isSilent = prefs.muted || prefs.volume === 0;
 
   return (
     <>
-      {isHidden && <div className="fv-topbar-hover-zone" onMouseEnter={handleMouseEnter} aria-hidden="true" />}
+      {isHidden && <div className="de-edge de-edge--top" aria-hidden="true" {...hoverProps} />}
 
       <div
         id="os-topbar"
-        className={`fv-topbar ${isHidden ? 'fv-topbar--hidden' : ''} ${className}`}
+        className={`de-panel ${isHidden ? 'is-hidden' : ''}`}
         role="banner"
         aria-label="System top bar"
-        onMouseEnter={handleMouseEnter}
-        onMouseLeave={handleMouseLeave}
+        {...hoverProps}
       >
-        <div className="fv-topbar-left">
-          <WeatherSurface onPanelChange={handlePanelChange} activePanel={activePanel} />
+        <div className="de-workspaces" role="group" aria-label="Workspaces">
+          {WORKSPACES.map(n => (
+            <button
+              key={n}
+              type="button"
+              className={[
+                n === workspace && 'is-active',
+                windows.some(w => w.workspace === n && !w.isClosing) && 'has-windows',
+              ].filter(Boolean).join(' ')}
+              onClick={() => setWorkspace(n)}
+              aria-label={`Workspace ${n}`}
+              aria-pressed={n === workspace}
+            >
+              {n}
+            </button>
+          ))}
         </div>
 
-        <div className="fv-topbar-center">
-          <SearchSurface openWindow={openWindow} onPanelChange={handlePanelChange} activePanel={activePanel} />
-        </div>
-
-        <div className="fv-topbar-right">
-          <div
-            ref={clockTriggerRef}
-            className="fv-topbar-clock fv-weather--trigger"
-            aria-label={`Current time: ${timeStr}. Click for clock details.`}
-            onClick={() => handlePanelChange(activePanel === 'clock' ? null : 'clock')}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') handlePanelChange(activePanel === 'clock' ? null : 'clock'); }}
-          >
-            <span className="fv-topbar-time">{timeStr}</span>
-            <span className="fv-topbar-date">{dateStr}</span>
+        <div className={`de-searchbox ${isSearchOpen ? 'is-open' : ''}`} ref={searchRef}>
+          <div className="de-searchfield" onClick={() => inputRef.current?.focus()}>
+            <Icon name="search" size={16} />
+            <input
+              ref={inputRef}
+              type="text"
+              placeholder="Search OnerOS"
+              value={query}
+              onChange={e => setQuery(e.target.value)}
+              onFocus={() => setOpenPanel('search')}
+              onKeyDown={e => searchPanelRef.current?.handleKey(e)}
+              aria-label="Search OnerOS"
+              role="combobox"
+              aria-expanded={isSearchOpen}
+              aria-controls="os-search-results"
+              autoComplete="off"
+              spellCheck={false}
+            />
+            {query && (
+              <button type="button" onClick={() => setQuery('')} aria-label="Clear search">
+                <Icon name="close" size={14} />
+              </button>
+            )}
           </div>
+          {isSearchOpen && (
+            <SearchPanel ref={searchPanelRef} query={query} openWindow={openWindow} onClose={closeSearch} />
+          )}
         </div>
+
+        <button
+          ref={statusRef}
+          type="button"
+          className={`de-status ${isCenterOpen ? 'is-open' : ''}`}
+          onClick={() => setOpenPanel(isCenterOpen ? null : 'center')}
+          onWheel={e => setPreferences({
+            volume: Math.max(0, Math.min(100, prefs.volume - Math.sign(e.deltaY) * 5)),
+            muted: false,
+          })}
+          aria-label={`Action center. ${isOnline ? 'Online' : 'Offline'}, volume ${isSilent ? 'off' : `${prefs.volume}%`}, ${time}, ${date}`}
+          aria-expanded={isCenterOpen}
+        >
+          {prefs.doNotDisturb && <Icon name="quiet" size={16} />}
+          <Icon name={isOnline ? 'network' : 'network-off'} size={16} />
+          <Icon name={isSilent ? 'volume-off' : prefs.volume > 50 ? 'volume-high' : 'volume'} size={16} />
+          <strong className={unreadCount > 0 ? 'has-unread' : ''}>{time}</strong>
+          <span>{date}</span>
+        </button>
       </div>
 
-      <QuickPanel id="clock" activePanel={activePanel} onOpen={handlePanelChange} onClose={() => setActivePanel(null)} triggerRef={clockTriggerRef} align="right">
-        <ClockPanel />
-      </QuickPanel>
+      {isCenterOpen && <ActionCenter ref={centerRef} openWindow={openWindow} onClose={closeCenter} />}
     </>
   );
 };

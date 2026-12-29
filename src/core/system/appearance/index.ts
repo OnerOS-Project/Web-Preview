@@ -22,6 +22,9 @@ export {
   setTheme,
   getStoredThemeId,
   cycleTheme,
+  WALLPAPERS,
+  isWallpaperType,
+  getStoredWallpaper,
   applyWallpaper,
   persistWallpaper,
   restoreWallpaper,
@@ -31,6 +34,7 @@ export {
   getCurrentAccentColor,
 } from './appearance';
 
-export { clearInlineAccentStyles } from './accent';
+export { clearInlineAccentStyles, isHexColor } from './accent';
+export { useTheme } from './useTheme';
 
-export type { WallpaperType } from './appearance';
+export type { WallpaperType, WallpaperFit } from './appearance';

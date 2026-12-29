@@ -1,553 +1,1150 @@
 /*
- * OnerOS 2026 — Fluent Valley Theme
- * Codename: Fluent Valley
+ * OnerOS 2026: the look and layout of OnerOS DE.
  *
- * Visual direction: modern desktop OS aesthetic with
- * Fluent-inspired design principles, soft depth, subtle
- * translucency, controlled glass surfaces, calm visual
- * hierarchy, modern typography.
- *
- * This theme is additive. Existing themes remain functional.
- * Body class: oneros2026-mode
- * Taskbar class: oneros2026-theme
+ * Sizes and colours come from oneros-panel and oneros-draw in
+ * OnerOS-Project/OnerOS-DE. --de-opacity is set by desktopPreferences.ts;
+ * at 1 (opaque style and power saving) there is no blur either.
  */
 
-/* ===== OnerOS 2026 — CSS Variable Overrides ===== */
 body.oneros2026-mode {
-  color: var(--text-primary, #f0f0f3);
+  color: var(--text-primary);
+  font-family: 'Segoe UI', Roboto, 'Noto Sans', Ubuntu, sans-serif;
+
+  --de-panel-height: 40px;
+  --de-dock-height: 50px;
+  --de-glass: rgba(21, 23, 28, var(--de-opacity, 0.78));
+  --de-line: rgba(255, 255, 255, 0.26);
+  --de-field: rgba(255, 255, 255, 0.07);
+  --de-highlight: rgba(255, 255, 255, 0.14);
+  --de-blur: blur(24px);
 
   /* Backgrounds */
-  --bg-primary: #0f1115;
-  --bg-secondary: #181a20;
-  --bg-tertiary: #22252e;
+  --bg-primary: #15171c;
+  --bg-secondary: #1c1e24;
+  --bg-tertiary: #2a2d36;
   --bg-overlay: rgba(0, 0, 0, 0.7);
   --bg-overlay-light: rgba(0, 0, 0, 0.5);
 
   /* Text */
-  --text-primary: #f0f0f3;
-  --text-secondary: #c8c9cc;
-  --text-muted: #8b8d94;
+  --text-primary: #ffffff;
+  --text-secondary: #e0e0e0;
+  --text-muted: #a3adbd;
 
   /* Borders */
-  --border-default: #2e313a;
-  --border-subtle: rgba(255, 255, 255, 0.06);
+  --border-default: #3a3e49;
+  --border-subtle: rgba(255, 255, 255, 0.1);
   --border-active: var(--color-accent);
 
-  /* Accent (default — user can override) */
-  --color-accent: #60a5fa;
-  --color-accent-dark: #4a90e2;
-  --color-accent-light: #7db8fc;
-  --color-accent-hover: #4a90e2;
-  --color-accent-active: #3a7acc;
-  --color-accent-subtle: rgba(96, 165, 250, 0.12);
-  --color-accent-contrast: #ffffff;
+  /* Accent (default, the user can override it) */
+  --color-accent: #47b895;
+  --color-accent-dark: #3a9a7c;
+  --color-accent-light: #6cc9ab;
+  --color-accent-hover: #3a9a7c;
+  --color-accent-active: #2f7f66;
+  --color-accent-subtle: rgba(71, 184, 149, 0.12);
+  --color-accent-contrast: #181818;
 
-  /* Window */
-  --window-bg: #181a20;
-  --window-border: #2e313a;
-  --window-titlebar: #22252e;
+  /* Windows and menus */
+  --window-bg: #1c1e24;
+  --window-border: #3a3e49;
+  --window-titlebar: #22252d;
+  --menu-bg: #1c1e24;
+  --menu-solid: #1c1e24;
+  --menu-border: #3a3e49;
 
-  /* Taskbar */
-  --taskbar-bg: rgba(15, 17, 21, 0.85);
-  --taskbar-border: var(--color-accent);
-
-  /* Menu */
-  --menu-bg: rgba(24, 26, 32, 0.92);
-  --menu-border: rgba(255, 255, 255, 0.08);
-
-  /* Fluent Valley Surface System */
-  --fv-surface-base: #0f1115;
-  --fv-surface-raised: #181a20;
-  --fv-surface-elevated: #22252e;
+  /* Tokens of the shared surfaces */
+  --fv-surface-base: #15171c;
+  --fv-surface-raised: #1c1e24;
+  --fv-surface-elevated: #22252d;
   --fv-surface-floating: #2a2d36;
   --fv-surface-overlay: rgba(0, 0, 0, 0.55);
-  --fv-surface-glass: rgba(24, 26, 32, 0.72);
-  --fv-surface-card: #181a20;
-  --fv-surface-panel: #181a20;
-  --fv-surface-dialog: #22252e;
-
-  /* Fluent Valley Glass */
-  --fv-glass-opacity: 0.72;
-  --fv-glass-blur: 16px;
-  --fv-glass-border: 1px solid rgba(255, 255, 255, 0.06);
-  --fv-glass-bg: rgba(24, 26, 32, 0.72);
-
-  /* Fluent Valley Elevation */
-  --fv-elevation-0: none;
-  --fv-elevation-1: 0 1px 3px rgba(0, 0, 0, 0.24), 0 1px 2px rgba(0, 0, 0, 0.16);
-  --fv-elevation-2: 0 4px 8px rgba(0, 0, 0, 0.24), 0 2px 4px rgba(0, 0, 0, 0.16);
-  --fv-elevation-3: 0 8px 24px rgba(0, 0, 0, 0.28), 0 4px 8px rgba(0, 0, 0, 0.20);
-  --fv-elevation-4: 0 16px 48px rgba(0, 0, 0, 0.32), 0 8px 16px rgba(0, 0, 0, 0.20);
+  --fv-surface-card: #1c1e24;
+  --fv-surface-panel: #1c1e24;
+  --fv-surface-dialog: #22252d;
+  --fv-border-subtle: rgba(255, 255, 255, 0.1);
+  --fv-elevation-1: 0 1px 3px rgba(0, 0, 0, 0.24);
+  --fv-elevation-2: 0 4px 12px rgba(0, 0, 0, 0.28);
+  --fv-elevation-3: 0 8px 24px rgba(0, 0, 0, 0.36);
+  --fv-elevation-4: 0 12px 32px rgba(0, 0, 0, 0.4);
 }
 
-/* ===== OnerOS 2026 — App Shell ===== */
+body.oneros2026-mode.fv-opaque {
+  --de-line: #3a3e49;
+  --de-field: #22252d;
+  --de-highlight: #2a2d36;
+  --de-blur: none;
+}
+
+@media (max-width: 800px) {
+  body.oneros2026-mode {
+    --de-panel-height: 36px;
+    --de-dock-height: 44px;
+  }
+}
+
+/* The surface of the panels, on a pseudo element: a blurred element would clip
+   the blur and the fixed position of the panels inside it. */
+.de-panel::before,
+#os-taskbar.oneros2026-theme::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--de-glass);
+  backdrop-filter: var(--de-blur);
+  -webkit-backdrop-filter: var(--de-blur);
+}
+
+body.oneros2026-mode .fv-startmenu,
+body.oneros2026-mode .fv-notif-panel,
+body.oneros2026-mode .app-switcher,
+body.oneros2026-mode .os-context-menu,
+.de-center,
+.de-search-panel {
+  border: 1px solid var(--de-line);
+  background: var(--de-glass);
+  color: #fff;
+  box-shadow: var(--fv-elevation-4);
+  backdrop-filter: var(--de-blur);
+  -webkit-backdrop-filter: var(--de-blur);
+  font-size: 13px;
+}
+
+/* ===== Panel ===== */
+.de-panel {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 300;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--de-panel-height);
+  padding: 0 8px;
+  color: #fff;
+  font-size: 13px;
+  transition: transform 180ms ease;
+}
+
+.de-panel.is-hidden {
+  transform: translateY(-100%);
+}
+
+.de-edge {
+  position: absolute;
+  right: 0;
+  left: 0;
+  z-index: 250;
+  height: 4px;
+}
+
+.de-edge--top { top: 0; }
+.de-edge--bottom { bottom: 0; }
+
+.de-panel button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.de-panel button:focus-visible,
+.de-center button:focus-visible,
+#os-taskbar.oneros2026-theme button:focus-visible,
+#os-taskbar.oneros2026-theme .menu:focus-visible,
+body.oneros2026-mode .fv-startmenu button:focus-visible,
+body.oneros2026-mode .window .actions > div:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+.de-workspaces {
+  display: flex;
+  flex: 1 1 0;
+}
+
+.de-workspaces button {
+  position: relative;
+  width: 28px;
+  height: 32px;
+  padding: 0;
+  border-radius: 8px;
+  color: #e0e0e0;
+}
+
+.de-workspaces button:hover {
+  background: var(--de-highlight);
+}
+
+.de-workspaces button.is-active {
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+  font-weight: 700;
+}
+
+.de-workspaces button.has-windows:not(.is-active)::after {
+  content: '';
+  position: absolute;
+  bottom: 3px;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 1px;
+  background: currentColor;
+}
+
+.de-searchbox {
+  flex: 0 1 354px;
+  min-width: 0;
+  margin: 0 8px;
+}
+
+.de-searchfield {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 6px 0 12px;
+  border: 1px solid var(--de-line);
+  border-radius: 6px;
+  background: var(--de-field);
+  cursor: text;
+}
+
+.de-searchbox.is-open .de-searchfield {
+  border-color: var(--color-accent);
+}
+
+.de-searchfield input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: #fff;
+  font: inherit;
+  text-overflow: ellipsis;
+}
+
+.de-searchfield input::placeholder {
+  color: #c3cad6;
+  opacity: 1;
+}
+
+.de-searchfield button {
+  display: flex;
+  padding: 4px;
+}
+
+.de-status {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+
+/* Keeps the search field in the middle, whatever the length of the date. */
+.de-panel::after {
+  content: none;
+}
+
+.de-status:hover,
+.de-status.is-open {
+  background: var(--de-highlight);
+}
+
+.de-status strong {
+  position: relative;
+  margin-left: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.de-status strong.has-unread::after {
+  content: '';
+  position: absolute;
+  top: -1px;
+  right: -7px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+
+.de-status span {
+  color: #e0e0e0;
+}
+
+@media (min-width: 801px) {
+  .de-panel {
+    display: grid;
+    grid-template-columns: 1fr minmax(0, 370px) 1fr;
+  }
+
+  .de-status {
+    justify-self: end;
+  }
+}
+
+/* ===== Search ===== */
+.de-search-panel {
+  position: absolute;
+  top: calc(var(--de-panel-height) + 9px);
+  left: 50%;
+  width: min(712px, calc(100vw - 16px));
+  overflow: hidden;
+  border-radius: 12px;
+  transform: translateX(-50%);
+  animation: fv-fade-in 120ms ease-out;
+}
+
+.de-search-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 42px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--de-line);
+}
+
+.de-search-head button {
+  height: 28px;
+  padding: 0 13px;
+  border-radius: 7px;
+}
+
+.de-search-head button:hover {
+  background: var(--de-field);
+}
+
+.de-search-head button.is-active {
+  background: var(--de-highlight);
+  font-weight: 700;
+}
+
+.de-search-count {
+  margin-left: auto;
+  color: #c3cad6;
+}
+
+.de-search-body {
+  display: flex;
+  height: min(340px, calc(100vh - 220px));
+}
+
+.de-search-results {
+  flex: 0 0 43%;
+  padding: 7px;
+  overflow-y: auto;
+  border-right: 1px solid var(--de-line);
+}
+
+.de-search-result {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.de-search-result span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.de-search-result.is-selected {
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+}
+
+.de-search-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 40px 12px;
+  color: #c3cad6;
+  text-align: center;
+}
+
+.de-search-preview {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 16px;
+  text-align: center;
+}
+
+.de-search-tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 88px;
+  height: 88px;
+  border-radius: 14px;
+  background: var(--de-highlight);
+  color: var(--color-accent);
+}
+
+.de-search-preview h3 {
+  margin: 14px 0 6px;
+  font-size: 18px;
+}
+
+.de-search-preview p {
+  margin: 0 0 6px;
+  color: #c3cad6;
+}
+
+.de-search-preview .de-button {
+  width: 96px;
+  height: 36px;
+  margin-top: 14px;
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+}
+
+.de-search-foot {
+  height: 34px;
+  padding: 0 14px;
+  overflow: hidden;
+  border-top: 1px solid var(--de-line);
+  color: #e0e0e0;
+  font-size: 12px;
+  line-height: 33px;
+  white-space: pre;
+}
+
+@media (max-width: 600px) {
+  .de-search-panel {
+    position: fixed;
+  }
+
+  .de-search-results {
+    flex: 1;
+    border-right: 0;
+  }
+
+  .de-search-preview {
+    display: none;
+  }
+}
+
+/* ===== Action center ===== */
+.de-center {
+  position: absolute;
+  top: calc(var(--de-panel-height) + 8px);
+  right: 8px;
+  z-index: 300;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(352px, calc(100vw - 16px));
+  max-height: calc(100vh - var(--de-panel-height) - 16px);
+  padding: 14px;
+  overflow-y: auto;
+  border-radius: 14px;
+  scrollbar-width: thin;
+  animation: fv-fade-in 120ms ease-out;
+}
+
+.de-center > * {
+  flex-shrink: 0;
+}
+
+.de-center button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.de-center-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 4px;
+}
+
+.de-center-head h2 {
+  margin: 0 0 2px;
+  font-size: 18px;
+}
+
+.de-center-head p {
+  margin: 0;
+  color: #c3cad6;
+  font-size: 12px;
+}
+
+.de-center-head button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--de-line);
+  border-radius: 10px;
+  background: var(--de-highlight);
+}
+
+.de-tiles {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+
+.de-tiles button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 52px;
+  border: 1px solid var(--de-line);
+  border-radius: 10px;
+  background: var(--de-highlight);
+}
+
+.de-tiles button:hover:not([aria-disabled]) {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.de-tiles button.is-on {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+}
+
+.de-tiles button[aria-disabled] {
+  cursor: not-allowed;
+}
+
+.de-tiles button[aria-disabled]:not(.is-on) {
+  background: none;
+  color: #8b94a3;
+}
+
+.de-center-slider,
+.de-weather {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  background: var(--de-highlight);
+}
+
+.de-center-slider button {
+  display: flex;
+  padding: 0;
+}
+
+.de-center-slider .de-slider {
+  max-width: none;
+}
+
+.de-center-slider output {
+  color: #fff;
+}
+
+.de-weather-icon {
+  font-size: 20px;
+}
+
+.de-weather strong {
+  font-size: 18px;
+}
+
+.de-weather-text {
+  padding: 7px 0;
+}
+
+.de-weather-text small {
+  display: block;
+  color: #c3cad6;
+}
+
+.de-clock-card {
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  background: var(--de-field);
+}
+
+.de-clock-card > button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: 72px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--de-field);
+  text-align: left;
+}
+
+.de-clock-card.is-open > button {
+  border-color: var(--de-line);
+}
+
+.de-clock-card strong {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 28px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.de-clock-card small {
+  color: #c3cad6;
+  font-size: 16px;
+}
+
+.de-calendar {
+  padding: 4px 10px 12px;
+}
+
+.de-calendar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 36px;
+  font-weight: 700;
+}
+
+.de-calendar-head button {
+  display: flex;
+  padding: 7px;
+  border-radius: 7px;
+}
+
+.de-calendar-head button::first-letter {
+  text-transform: uppercase;
+}
+
+.de-calendar-head button:hover {
+  background: var(--de-highlight);
+}
+
+.de-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  font-size: 12.500px;
+  text-align: center;
+}
+
+.de-calendar-grid > span {
+  justify-self: center;
+  width: 28px;
+  margin: 2px 0;
+  color: #c3cad6;
+  font-size: 12px;
+  line-height: 28px;
+}
+
+.de-calendar-grid > .de-calendar-day {
+  color: #fff;
+  font-size: 13px;
+}
+
+.de-calendar-grid > .is-weekend {
+  color: var(--color-accent);
+}
+
+.de-calendar-grid > .is-other {
+  color: #a3adbd;
+}
+
+.de-calendar-grid > .is-today {
+  border-radius: 50%;
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+  font-weight: 700;
+}
+
+body.oneros2026-mode .de-toasts {
+  top: calc(var(--de-panel-height) + 8px);
+}
+
+/* ===== Dock ===== */
+#os-taskbar.oneros2026-theme {
+  bottom: 8px;
+  left: 50%;
+  right: auto;
+  width: auto;
+  height: var(--de-dock-height);
+  max-width: calc(100vw - 16px);
+  padding: 0 9px;
+  gap: 0;
+  border: 1px solid var(--de-line);
+  border-radius: 12px;
+  background: none;
+  box-shadow: var(--fv-elevation-3);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  color: #fff;
+  transform: translateX(-50%);
+  transition: transform 180ms ease;
+}
+
+#os-taskbar.oneros2026-theme.fv-taskbar--hidden {
+  transform: translate(-50%, calc(100% + 16px));
+}
+
+#os-taskbar.oneros2026-theme .fv-taskbar-left,
+#os-taskbar.oneros2026-theme .fv-taskbar-center {
+  position: relative;
+  left: auto;
+  flex: 0 1 auto;
+  max-width: none;
+  margin-right: 13px;
+  transform: none;
+}
+
+#os-taskbar.oneros2026-theme .fv-taskbar-left,
+#os-taskbar.oneros2026-theme .fv-taskbar-right {
+  flex-shrink: 0;
+}
+
+#os-taskbar.oneros2026-theme .fv-taskbar-center {
+  min-width: 0;
+  /* Room for the enlarged icons, which a scrolling element would cut off. */
+  height: 100%;
+}
+
+/* Separators */
+#os-taskbar.oneros2026-theme .fv-taskbar-left::after,
+#os-taskbar.oneros2026-theme .fv-taskbar-right::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 1px;
+  height: 22px;
+  margin-top: -11px;
+  background: var(--de-line);
+}
+
+#os-taskbar.oneros2026-theme .fv-taskbar-left::after { right: -7px; }
+#os-taskbar.oneros2026-theme .fv-taskbar-right::before { left: -7px; }
+
+#os-taskbar.oneros2026-theme .fv-taskbar-right {
+  position: relative;
+  margin: 0;
+}
+
+#os-taskbar.oneros2026-theme .menu,
+#os-taskbar.oneros2026-theme .fv-taskbar-app,
+#os-taskbar.oneros2026-theme .fv-notif-bell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 42px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: #e0e0e0;
+  opacity: 1;
+}
+
+#os-taskbar.oneros2026-theme .fv-taskbar-center {
+  gap: 2px;
+}
+
+#os-taskbar.oneros2026-theme .menu:hover,
+#os-taskbar.oneros2026-theme .menu[aria-expanded='true'],
+#os-taskbar.oneros2026-theme .fv-taskbar-app:hover,
+#os-taskbar.oneros2026-theme .fv-taskbar-app--focused,
+#os-taskbar.oneros2026-theme .fv-notif-bell:hover,
+#os-taskbar.oneros2026-theme .fv-notif-bell[aria-expanded='true'] {
+  background: var(--de-highlight);
+  color: #fff;
+}
+
+#os-taskbar.oneros2026-theme .fv-taskbar-menu-icon {
+  display: grid;
+  gap: 3px;
+  width: 23px;
+  height: 23px;
+}
+
+#os-taskbar.oneros2026-theme .menu-square {
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+
+#os-taskbar.oneros2026-theme .fv-taskbar-app::before {
+  content: none;
+}
+
+#os-taskbar.oneros2026-theme .app {
+  color: inherit;
+  transition: transform 120ms ease;
+}
+
+body.fv-dock-zoom #os-taskbar.oneros2026-theme .fv-taskbar-app:hover .app {
+  transform: scale(1.15);
+}
+
+/* Running: short line; two windows: two lines; active: long accent line;
+   minimized: hollow line. */
+#os-taskbar.oneros2026-theme .fv-taskbar-app::after {
+  content: none;
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  box-sizing: border-box;
+  width: 12px;
+  height: 3px;
+  border-radius: 2px;
+  background: #c3cad6;
+  opacity: 1;
+  transform: translateX(-50%);
+}
+
+#os-taskbar.oneros2026-theme .fv-taskbar-app--open::after,
+#os-taskbar.oneros2026-theme .fv-taskbar-app--focused::after,
+#os-taskbar.oneros2026-theme .fv-taskbar-app--minimized::after {
+  content: '';
+}
+
+#os-taskbar.oneros2026-theme .fv-taskbar-app--several::after {
+  width: 18px;
+  background: linear-gradient(to right, #c3cad6 8px, transparent 8px 10px, #c3cad6 10px);
+}
+
+#os-taskbar.oneros2026-theme .fv-taskbar-app--focused::after {
+  width: 20px;
+  background: var(--color-accent);
+}
+
+#os-taskbar.oneros2026-theme .fv-taskbar-app--focused.fv-taskbar-app--several::after {
+  background: linear-gradient(to right, var(--color-accent) 9px, transparent 9px 11px, var(--color-accent) 11px);
+}
+
+#os-taskbar.oneros2026-theme .fv-taskbar-app--minimized::after {
+  height: 4px;
+  border: 1px solid #c3cad6;
+  background: none;
+}
+
+#os-taskbar.oneros2026-theme .fv-notif-badge {
+  top: 8px;
+  right: 9px;
+  min-width: 0;
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  background: var(--color-accent);
+  font-size: 0;
+}
+
+/* ===== Start menu ===== */
+body.oneros2026-mode .fv-startmenu {
+  bottom: calc(var(--de-dock-height) + 17px);
+  width: min(420px, calc(100vw - 16px));
+  height: 532px;
+  max-height: calc(100vh - var(--de-panel-height) - var(--de-dock-height) - 32px);
+  border-radius: 14px;
+}
+
+body.oneros2026-mode .fv-startmenu-search {
+  flex-shrink: 0;
+  gap: 12px;
+  height: 44px;
+  padding: 0 16px;
+  border: 0;
+}
+
+body.oneros2026-mode .fv-startmenu-search-icon {
+  color: #fff;
+}
+
+body.oneros2026-mode .fv-startmenu-search-input::placeholder {
+  color: #c3cad6;
+}
+
+body.oneros2026-mode .fv-startmenu-categories {
+  height: 48px;
+  border-bottom: 1px solid var(--de-line);
+}
+
+body.oneros2026-mode .fv-startmenu-category {
+  background: var(--de-highlight);
+}
+
+body.oneros2026-mode .fv-startmenu-category.is-active {
+  background: var(--color-accent);
+}
+
+body.oneros2026-mode .fv-startmenu-app {
+  height: 48px;
+}
+
+body.oneros2026-mode .fv-startmenu-app:hover:not(.fv-startmenu-app--selected) {
+  background: none;
+}
+
+body.oneros2026-mode .fv-startmenu-app--selected {
+  background: var(--de-highlight);
+}
+
+body.oneros2026-mode .fv-startmenu-app-open {
+  gap: 12px;
+  height: 100%;
+  padding: 0 7px;
+}
+
+body.oneros2026-mode .fv-startmenu-app-icon {
+  width: 36px;
+  height: 36px;
+  background: var(--de-highlight);
+  color: #fff;
+}
+
+body.oneros2026-mode .fv-startmenu-app-name {
+  color: #fff;
+  font-weight: 600;
+}
+
+body.oneros2026-mode .fv-startmenu-app-desc {
+  color: #c3cad6;
+  font-size: 12px;
+}
+
+body.oneros2026-mode .fv-startmenu-footer {
+  flex-shrink: 0;
+  height: 46px;
+  padding: 0 8px;
+  gap: 3px;
+  border-top: 1px solid var(--de-line);
+}
+
+body.oneros2026-mode .fv-startmenu-footer-btn {
+  color: #fff;
+}
+
+body.oneros2026-mode .fv-startmenu-footer-btn:hover {
+  background: var(--de-highlight);
+}
+
+/* ===== Notification list ===== */
+body.oneros2026-mode .fv-notif-panel {
+  position: absolute;
+  right: -10px;
+  bottom: calc(100% + 13px);
+  width: min(352px, calc(100vw - 16px));
+  max-height: min(440px, calc(100vh - 130px));
+  border-radius: 14px;
+}
+
+body.oneros2026-mode .fv-notif-message,
+body.oneros2026-mode .fv-notif-time,
+body.oneros2026-mode .fv-notif-empty {
+  color: #c3cad6;
+}
+
+/* ===== App switcher ===== */
+body.oneros2026-mode .app-switcher {
+  border-radius: 14px;
+}
+
+body.oneros2026-mode .app-switcher-list {
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+body.oneros2026-mode .app-switcher-item-icon {
+  background: var(--de-highlight);
+  color: #fff;
+}
+
+body.oneros2026-mode .app-switcher-item-id {
+  color: #c3cad6;
+}
+
+body.oneros2026-mode .app-switcher-item.highlight :is(.app-switcher-item-id, .app-switcher-item-icon) {
+  color: var(--color-accent-contrast);
+}
+
+body.oneros2026-mode .context-menu-separator {
+  background: var(--de-line);
+}
+
+body.oneros2026-mode .context-menu-title {
+  color: #c3cad6;
+}
+
+/* ===== Windows ===== */
+body.oneros2026-mode .window {
+  border-radius: 8px;
+  background: none;
+  box-shadow: var(--fv-elevation-2);
+  color: #fff;
+  font-family: inherit;
+  font-size: 13px;
+}
+
+body.oneros2026-mode .window.active {
+  box-shadow: var(--fv-elevation-4);
+}
+
+body.oneros2026-mode .window .border-window {
+  overflow: hidden;
+  border: 2px solid var(--border-default);
+  border-radius: 8px;
+  background: var(--de-glass);
+  backdrop-filter: var(--de-blur);
+  -webkit-backdrop-filter: var(--de-blur);
+}
+
+body.oneros2026-mode.fv-frames-small .window .border-window { border-width: 1px; }
+body.oneros2026-mode.fv-frames-none .window .border-window { border-width: 0; }
+body.oneros2026-mode .window.active .border-window { border-color: var(--color-accent); }
+body.oneros2026-mode .window.maximized .border-window { border-width: 0; border-radius: 0; }
+
+body.oneros2026-mode .window .draggable-window,
+body.oneros2026-mode .window.active .draggable-window {
+  height: 32px;
+  padding: 0 4px 0 100px;
+  border-bottom: 1px solid var(--border-default);
+  background: transparent;
+  color: #a3adbd;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  cursor: default;
+}
+
+body.oneros2026-mode.fv-frames-small .window .draggable-window {
+  height: 26px;
+}
+
+body.oneros2026-mode .window.active .draggable-window {
+  color: #fff;
+}
+
+body.oneros2026-mode .window .actions {
+  gap: 0;
+  min-width: 96px;
+  justify-content: flex-end;
+}
+
+body.oneros2026-mode .window .actions > div {
+  width: 28px;
+  height: 24px;
+  border-radius: 6px;
+  color: inherit;
+}
+
+body.oneros2026-mode .window .actions > div:hover {
+  background: var(--de-highlight);
+}
+
+body.oneros2026-mode .window .actions > .action-close:hover {
+  background: #d93f3f;
+  color: #fff;
+}
+
+/* ===== App shell ===== */
+body.oneros2026-mode .os-app {
+  background: var(--bg-primary);
+}
+
 body.oneros2026-mode .os-app-header {
-  background: rgba(24, 26, 32, 0.85);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border-bottom: 1px solid var(--border-subtle);
-  border-radius: 12px 12px 0 0;
+  border-bottom: 1px solid var(--border-default);
 }
 
 body.oneros2026-mode .os-app-header h2 {
-  color: var(--text-primary);
-  font-weight: 500;
+  color: #fff;
 }
 
 body.oneros2026-mode .os-app-panel {
-  border: 1px solid var(--border-subtle);
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--bg-secondary);
 }
 
-body.oneros2026-mode .os-app-btn-primary {
-  background: var(--color-accent);
-  border-radius: 8px;
-  border: none;
-  color: white;
-  font-weight: 500;
-}
-
-body.oneros2026-mode .os-app-btn-primary:hover {
-  filter: brightness(1.1);
-}
-
-body.oneros2026-mode .os-app-btn-secondary {
-  background: var(--bg-tertiary);
-  border-radius: 8px;
-  border: 1px solid var(--border-default);
-  color: var(--text-primary);
-}
-
-body.oneros2026-mode .os-app-btn-secondary:hover {
-  background: rgba(255, 255, 255, 0.06);
+body.oneros2026-mode .os-app-btn {
+  border-radius: 7px;
 }
 
 body.oneros2026-mode .os-app-input,
 body.oneros2026-mode .os-app-textarea {
-  background: var(--bg-primary);
-  border: 1px solid var(--border-default);
-  border-radius: 8px;
-  color: var(--text-primary);
+  border-radius: 7px;
 }
 
-body.oneros2026-mode .os-app-input:focus,
-body.oneros2026-mode .os-app-textarea:focus {
-  border-color: var(--color-accent);
-  outline: none;
-}
-
-body.oneros2026-mode .os-app-tabs {
-  background: var(--bg-secondary);
-  border-bottom: 1px solid var(--border-subtle);
-}
-
-body.oneros2026-mode .os-app-tabs button {
-  border-radius: 8px 8px 0 0;
-  color: var(--text-muted);
-}
-
-body.oneros2026-mode .os-app-tabs button.tab-active {
-  color: var(--color-accent);
-  border-bottom-color: var(--color-accent);
-}
-
-/* ===== OnerOS 2026 — Personalization ===== */
-body.oneros2026-mode .personalization-header {
-  background: rgba(24, 26, 32, 0.85);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border-bottom: 1px solid var(--border-subtle);
-  border-radius: 12px 12px 0 0;
-}
-
-body.oneros2026-mode .personalization-header h2 {
-  color: var(--text-primary);
-}
-
-body.oneros2026-mode .personalization-section {
-  border: 1px solid var(--border-subtle);
-  border-radius: 12px;
-  background: var(--bg-secondary);
-}
-
-body.oneros2026-mode .personalization-section h3 {
-  color: var(--color-accent);
-}
-
-body.oneros2026-mode .personalization-actions .btn-primary {
-  background: var(--color-accent);
-  border-radius: 8px;
-  border: none;
-  color: white;
-}
-
-body.oneros2026-mode .personalization-actions .btn-secondary {
-  background: var(--bg-tertiary);
-  border-radius: 8px;
-  border: 1px solid var(--border-default);
-  color: var(--text-primary);
-}
-
-/* ===== OnerOS 2026 — Settings ===== */
-body.oneros2026-mode .settings-card {
-  border-radius: 12px;
-  border: 1px solid var(--border-subtle);
-  background: var(--bg-secondary);
-}
-
-body.oneros2026-mode .settings-card-icon {
-  border-radius: 10px;
-  background: var(--color-accent);
-}
-
-/* ===== OnerOS 2026 — App Switcher ===== */
-body.oneros2026-mode .app-switcher {
-  border-radius: 16px;
-  border: 1px solid var(--border-subtle);
-  background: rgba(24, 26, 32, 0.92);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-}
-
-body.oneros2026-mode .app-switcher h3 {
-  color: var(--text-primary);
-}
-
-body.oneros2026-mode .app-switcher-item.highlight {
-  background: var(--color-accent);
-  border-radius: 10px;
-}
-
-body.oneros2026-mode .app-switcher-item-icon {
-  border-radius: 10px;
-}
-
-/* ===== OnerOS 2026 — Start Menu ===== */
-body.oneros2026-mode #menu-start {
-  border-radius: 16px !important;
-  border: 1px solid var(--border-subtle) !important;
-  background: rgba(24, 26, 32, 0.92) !important;
-  backdrop-filter: blur(24px) !important;
-  -webkit-backdrop-filter: blur(24px) !important;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4) !important;
-}
-
-body.oneros2026-mode .fv-startmenu {
-  border-radius: 16px !important;
-  border: 1px solid var(--border-subtle) !important;
-  background: rgba(24, 26, 32, 0.92) !important;
-  backdrop-filter: blur(24px) !important;
-  -webkit-backdrop-filter: blur(24px) !important;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4) !important;
-  left: 50% !important;
-  transform: translateX(-50%) !important;
-  right: auto !important;
-  width: 380px !important;
-}
-
-@media screen and (max-width: 768px) {
-  body.oneros2026-mode .fv-startmenu {
-    left: 4px !important;
-    right: 4px !important;
-    transform: none !important;
-    width: auto !important;
-    bottom: 60px !important;
-    max-height: 60vh !important;
-  }
-}
-
-body.oneros2026-mode .fv-notif-panel {
-  border-radius: 16px !important;
-  border: 1px solid var(--border-subtle) !important;
-  background: rgba(24, 26, 32, 0.92) !important;
-  backdrop-filter: blur(24px) !important;
-  -webkit-backdrop-filter: blur(24px) !important;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4) !important;
-}
-
-body.oneros2026-mode .fv-quick-panel {
-  border-radius: 16px !important;
-  border: 1px solid var(--border-subtle) !important;
-  background: rgba(24, 26, 32, 0.92) !important;
-  backdrop-filter: blur(24px) !important;
-  -webkit-backdrop-filter: blur(24px) !important;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4) !important;
-}
-
-body.oneros2026-mode .app-tile {
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--text-primary);
-  border: 1px solid transparent;
-}
-
-body.oneros2026-mode .app-tile:hover {
-  background: rgba(255, 255, 255, 0.08);
-}
-
-body.oneros2026-mode .menu-elm {
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--text-secondary);
-}
-
-body.oneros2026-mode .menu-elm:hover {
-  background: rgba(255, 255, 255, 0.08);
-}
-
-/* ===== OnerOS 2026 — System Alert ===== */
 body.oneros2026-mode .system-alert {
-  border-radius: 12px;
-  border: 1px solid var(--border-subtle);
-  background: var(--bg-secondary);
-}
-
-/* ===== OnerOS 2026 — Radio Options ===== */
-body.oneros2026-mode .radio-option {
-  border-radius: 10px;
-  border: 1px solid var(--border-default);
-  background: var(--bg-secondary);
-}
-
-body.oneros2026-mode .radio-option:hover {
-  background: var(--bg-tertiary);
-}
-
-/* ===== OnerOS 2026 — Form Elements ===== */
-body.oneros2026-mode .color-text-input {
-  border: 1px solid var(--border-default);
-  border-radius: 8px;
-}
-
-body.oneros2026-mode .preview-box {
-  border: 1px solid var(--border-subtle);
-  border-radius: 12px;
-}
-
-body.oneros2026-mode .color-input-wrapper input[type="color"] {
-  border: 1px solid var(--border-default);
-  border-radius: 8px;
-}
-
-/* ===== OnerOS 2026 — Window (Foundation — not full redesign) ===== */
-body.oneros2026-mode .window {
-  border-radius: 12px;
-  background: var(--bg-secondary);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
-}
-
-body.oneros2026-mode .window .border-window {
   border: 1px solid var(--border-default);
   border-radius: 12px;
-  background: var(--bg-secondary);
+  background: var(--menu-solid);
 }
 
-body.oneros2026-mode .window.active .border-window {
-  border-color: var(--color-accent) !important;
-}
-
-body.oneros2026-mode .window .draggable-window {
-  background: var(--bg-tertiary);
-  color: var(--text-primary);
-  border-bottom: 1px solid var(--border-subtle);
-  border-radius: 12px 12px 0 0;
-  font-weight: 500;
-}
-
-body.oneros2026-mode .window.active .draggable-window {
-  background: var(--bg-tertiary);
-}
-
-/* ===== OnerOS 2026 — Taskbar as Floating Island ===== */
-#os-taskbar.oneros2026-theme {
-  background: rgba(15, 17, 21, 0.85);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border-top: none;
-  border-radius: 16px;
-  height: 48px;
-  left: 50%;
-  transform: translateX(-50%);
-  right: auto;
-  width: auto;
-  max-width: calc(100vw - 40px);
+/* The version is drawn above the dock line, like a watermark. */
+body.oneros2026-mode #os-background .os-version {
   bottom: 8px;
-  padding: 0 20px;
-  display: flex;
-  align-items: center;
-  gap: 0;
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.3);
-  transition: transform var(--fv-transition-normal, 200ms cubic-bezier(0.4, 0, 0.2, 1)),
-              opacity var(--fv-transition-normal, 200ms cubic-bezier(0.4, 0, 0.2, 1));
+  margin: 0;
+  font-size: 11px;
+  opacity: 0.75;
 }
 
-#os-taskbar.oneros2026-theme.fv-taskbar--hidden {
-  transform: translateX(-50%) translateY(calc(100% + 16px));
-  pointer-events: none;
-}
-
-#os-taskbar.oneros2026-theme .fv-taskbar-left {
-  flex: 0 0 auto;
-  margin-right: auto;
-}
-
-#os-taskbar.oneros2026-theme .fv-taskbar-left::after {
-  content: '';
-  display: block;
-  width: 1px;
-  height: 24px;
-  background: rgba(255, 255, 255, 0.12);
-  margin-left: 8px;
-}
-
-#os-taskbar.oneros2026-theme .fv-taskbar-center {
-  position: static;
-  transform: none;
-  flex: 0 0 auto;
-  justify-content: center;
-}
-
-#os-taskbar.oneros2026-theme .fv-taskbar-center::after {
-  content: '';
-  display: block;
-  width: 1px;
-  height: 24px;
-  background: rgba(255, 255, 255, 0.12);
-  margin-right: 8px;
-}
-
-#os-taskbar.oneros2026-theme .fv-taskbar-right {
-  flex: 0 0 auto;
-  margin-left: auto;
-  padding-left: 4px;
-}
-
-#os-taskbar.oneros2026-theme .fv-taskbar-app {
-  background: transparent;
-  border: none;
-  border-radius: 8px;
-}
-
-#os-taskbar.oneros2026-theme .fv-taskbar-app:hover {
-  background: rgba(255, 255, 255, 0.06);
-  color: var(--text-primary);
-}
-
-/* Override base fv-taskbar for floating island */
-body.oneros2026-mode #os-taskbar.fv-taskbar {
-  left: 50% !important;
-  right: auto !important;
-  transform: translateX(-50%) !important;
-  width: auto !important;
-  max-width: calc(100vw - 40px) !important;
-  margin: 0 !important;
-  bottom: 8px !important;
-  padding: 0 20px !important;
-  border-radius: 16px !important;
-  border-top: none !important;
-}
-
-#os-taskbar.oneros2026-theme .menu {
-  background: transparent;
-  border: none;
-  border-radius: 8px;
-  padding: 4px;
-}
-
-#os-taskbar.oneros2026-theme .menu-square {
-  background: var(--color-accent);
-  border-radius: 6px;
-}
-
-#os-taskbar.oneros2026-theme #clock {
-  background: transparent;
-  border: none;
-}
-
-#os-taskbar.oneros2026-theme #clock h3 {
-  color: var(--text-secondary);
-  font-size: 13px;
-  font-weight: 500;
-}
-
-#os-taskbar.oneros2026-theme .taskbar-separator {
-  background-color: var(--border-default);
-  box-shadow: none;
-}
-
-/* ===== OnerOS 2026 — Menu Layout ===== */
-#os-taskbar.oneros2026-theme .menu-layout {
-  background: rgba(24, 26, 32, 0.92);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  border: 1px solid var(--border-subtle);
-  border-radius: 16px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
-}
-
-#os-taskbar.oneros2026-theme .menu-layout p {
-  color: var(--text-primary);
-  font-weight: 600;
-}
-
-#os-taskbar.oneros2026-theme .menu-apps .list .app-tile {
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid transparent;
-  border-radius: 10px;
-  color: var(--text-primary);
-}
-
-#os-taskbar.oneros2026-theme .menu-apps .list .app-tile:hover {
-  background: rgba(255, 255, 255, 0.08);
-}
-
-#os-taskbar.oneros2026-theme .menu-elm {
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid transparent;
-  border-radius: 10px;
-  color: var(--text-secondary);
-}
-
-#os-taskbar.oneros2026-theme .menu-elm:hover {
-  background: rgba(255, 255, 255, 0.08);
-}
-
-/* ===== OnerOS 2026 — App Icons ===== */
-body.oneros2026-mode .app {
-  color: var(--text-secondary);
-}
-
-/* ===== OnerOS 2026 — Fluent Valley Glass Fallback ===== */
-@supports (backdrop-filter: blur(1px)) {
-  body.oneros2026-mode #os-taskbar.oneros2026-theme {
-    background: rgba(15, 17, 21, 0.85);
+/* ===== Small screens ===== */
+@media (max-width: 800px) {
+  .de-status span {
+    display: none;
   }
-  body.oneros2026-mode #menu-start {
-    background: rgba(24, 26, 32, 0.92) !important;
+
+  #os-taskbar.oneros2026-theme .menu,
+  #os-taskbar.oneros2026-theme .fv-taskbar-app,
+  #os-taskbar.oneros2026-theme .fv-notif-bell {
+    width: 40px;
+    height: 38px;
   }
-  body.oneros2026-mode .app-switcher {
-    background: rgba(24, 26, 32, 0.92);
-  }
-  body.oneros2026-mode .os-app-header {
-    background: rgba(24, 26, 32, 0.85);
+
+  body.oneros2026-mode #os-background .os-version {
+    display: none;
   }
 }
 
-@supports not (backdrop-filter: blur(1px)) {
-  body.oneros2026-mode #os-taskbar.oneros2026-theme {
-    background: rgba(15, 17, 21, 0.96);
+@media (max-width: 480px) {
+  .de-workspaces {
+    flex: 0 0 auto;
   }
-  body.oneros2026-mode #menu-start {
-    background: rgba(24, 26, 32, 0.98) !important;
+
+  .de-searchbox {
+    flex: 1;
   }
-  body.oneros2026-mode .app-switcher {
-    background: rgba(24, 26, 32, 0.98);
+
+  .de-status {
+    gap: 6px;
+    padding: 0 4px;
   }
-  body.oneros2026-mode .os-app-header {
-    background: rgba(24, 26, 32, 0.96);
+
+  #os-taskbar.oneros2026-theme .fv-taskbar-center {
+    justify-content: flex-start;
   }
+}
+
+/* Large touch targets, as on the other themes. */
+@media (hover: none) and (pointer: coarse) {
   body.oneros2026-mode .window .draggable-window {
-    background: var(--bg-tertiary);
+    height: 40px !important;
   }
 }

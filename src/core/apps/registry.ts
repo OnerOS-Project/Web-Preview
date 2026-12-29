@@ -23,7 +23,8 @@ const APP_REGISTRY: Record<string, AppManifest> = {
     singleInstance: true,
     component: Settings,
     icon: 'fa-gear',
-    defaultSize: { width: 400, height: 500 },
+    defaultSize: { width: 980, height: 648 },
+    minSize: { width: 360, height: 360 },
   },
 
   personalization: {
@@ -32,9 +33,11 @@ const APP_REGISTRY: Record<string, AppManifest> = {
     description: 'Customize wallpaper and accent colors',
     category: 'system',
     isSystemApp: true,
+    singleInstance: true,
     component: Personalization,
     icon: 'fa-palette',
-    defaultSize: { width: 650, height: 600 },
+    defaultSize: { width: 980, height: 648 },
+    minSize: { width: 360, height: 360 },
   },
 
   google: {
@@ -45,6 +48,7 @@ const APP_REGISTRY: Record<string, AppManifest> = {
     icon: 'fa-globe',
     defaultSize: { width: 400, height: 500 },
     src: 'https://next-gooogle.vercel.app/',
+    externalUrl: 'https://next-gooogle.vercel.app/',
   },
 
   facebook: {
@@ -55,6 +59,7 @@ const APP_REGISTRY: Record<string, AppManifest> = {
     icon: 'fa-facebook',
     defaultSize: { width: 400, height: 500 },
     src: 'https://clonedbook.vercel.app/',
+    externalUrl: 'https://clonedbook.vercel.app/',
   },
 
   bing: {
@@ -65,6 +70,7 @@ const APP_REGISTRY: Record<string, AppManifest> = {
     icon: 'fa-magnifying-glass',
     defaultSize: { width: 400, height: 500 },
     src: 'https://www.bing.com/?q=klubuntu+youtube',
+    externalUrl: 'https://www.bing.com/?q=klubuntu+youtube',
   },
 
   revideeo: {
@@ -161,6 +167,7 @@ const APP_REGISTRY: Record<string, AppManifest> = {
     defaultSize: { width: 400, height: 500 },
     minSize: { width: 370, height: 634 },
     src: 'https://calculator-a.vercel.app/',
+    externalUrl: 'https://calculator-a.vercel.app/',
   },
 
   toolsapp: {

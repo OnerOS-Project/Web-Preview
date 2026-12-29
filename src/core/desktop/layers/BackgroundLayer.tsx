@@ -1,75 +1,52 @@
-import React, { useState } from "react";
-import "../../../OS/background.css";
+import React, { useCallback, useState } from "react";
+import { ContextMenu } from '../../../components/ContextMenu';
+import { lockScreen, openApp, reloadDesktop } from '../../system/session';
 
 export interface BackgroundLayerProps {
   children?: React.ReactNode;
 }
 
-/**
- * BackgroundLayer - Wallpaper and background effects layer.
- *
- * This component preserves the exact behavior from the original background.js:
- * - Context menu (right-click)
- * - Version display
- * - Reload and start menu events
- * - All existing interactions
- */
+const openStartMenu = () => window.dispatchEvent(new CustomEvent('os:open_menu'));
+
+/** Wallpaper, version and the context menu of the desktop. */
 const BackgroundLayer: React.FC<BackgroundLayerProps> = ({ children }) => {
-  const [menuVisible, setMenuVisible] = useState(false);
-  const [menuPosition, setMenuPosition] = useState({ x: 0, y: 0 });
-
-  const handleReload = () => {
-    setMenuVisible(false);
-    setMenuPosition({ x: 0, y: 0 });
-    // notify components that reload started (they should hide)
-    window.dispatchEvent(new CustomEvent('os:reload'));
-
-    setTimeout(() => {
-      window.dispatchEvent(new CustomEvent('os:reload_complete'));
-    }, 900);
-  };
-
-  const handleMenu = () => {
-    alert("cmd_open_start_menu");
-    setMenuVisible(false);
-    window.dispatchEvent(new CustomEvent('os:open_menu'));
-  }
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+  const closeMenu = useCallback(() => setMenu(null), []);
 
   return (
     <div>
       <div
         id="os-background"
-        tabIndex={0}
+        tabIndex={-1}
         onContextMenu={(e) => {
           e.preventDefault();
-          setMenuPosition({ x: e.pageX, y: e.pageY });
-          setMenuVisible(true);
+          setMenu({ x: e.clientX, y: e.clientY });
         }}
-        onClick={() => setMenuVisible(false)}
       >
         <p className="os-version">
           OnerOS Web (Preview) 3.1.0
         </p>
       </div>
 
-      <ul
-        className="os-context-menu"
-        style={{
-          top: menuPosition.y,
-          left: menuPosition.x,
-          position: "absolute",
-          display: menuVisible ? "block" : "none",
-        }}
-      >
-        <li onClick={handleReload}>Reload UI</li>
-        <li onClick={handleMenu}>Start Menu</li>
-        <li className="disabled" tabIndex={-1}>
-          -------------------
-        </li>
-        <li className="disabled" tabIndex={-1}>
-          OnerOS - Web Preview
-        </li>
-      </ul>
+      {menu && (
+        <ContextMenu
+          {...menu}
+          onClose={closeMenu}
+          entries={[
+            { label: 'Open terminal', icon: 'terminal', onSelect: () => openApp('linuxmode') },
+            { label: 'Start Menu', icon: 'apps', onSelect: openStartMenu },
+            'separator',
+            { label: 'Change wallpaper', icon: 'picture', onSelect: () => openApp('settings', { page: 'wallpaper' }) },
+            { label: 'Personalization', icon: 'palette', onSelect: () => openApp('personalization') },
+            { label: 'Settings', icon: 'settings', onSelect: () => openApp('settings') },
+            'separator',
+            { label: 'Lock screen', icon: 'lock', onSelect: lockScreen },
+            { label: 'Reload UI', icon: 'restart', onSelect: reloadDesktop },
+            'separator',
+            { label: 'OnerOS - Web Preview', icon: 'info', disabled: true },
+          ]}
+        />
+      )}
 
       {children}
     </div>

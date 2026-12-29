@@ -1,0 +1,539 @@
+/*
+ * Desktop shell, shared by all themes: window layer, start menu parts, toasts,
+ * lock and power screens. OnerOS 2026 adds its look in themes/oneros2026.css.
+ */
+
+.os-icon {
+  display: block;
+  flex-shrink: 0;
+}
+
+.os-desktop-runtime {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: #181818;
+  text-align: left;
+}
+
+/* ===== Windows ===== */
+#window-frame {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  /* Windows are ordered among themselves, always below the panels. */
+  isolation: isolate;
+  pointer-events: none;
+}
+
+.window {
+  outline: none;
+  pointer-events: auto;
+  transition: left 200ms ease, top 200ms ease, width 200ms ease, height 200ms ease;
+}
+
+/* The window follows the pointer without delay. */
+.window[data-interacting] {
+  transition: none;
+}
+
+.window.maximized,
+.window.maximized .border-window {
+  border-radius: 0;
+}
+
+.window .border-window {
+  position: relative;
+  height: 100%;
+}
+
+.window .draggable-window span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.window .actions > div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.window-content {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  overflow: auto;
+}
+
+.window-click-blocker {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.window-snap-preview {
+  position: absolute;
+  border: 2px solid var(--color-accent, #47b895);
+  border-radius: 8px;
+  background: var(--color-accent-subtle, rgba(71, 184, 149, 0.12));
+  pointer-events: none;
+  transition: all 150ms ease;
+}
+
+/* ===== Start menu ===== */
+.fv-startmenu,
+.fv-notif-panel,
+.de-toasts > *,
+.de-center,
+.de-panel,
+.de-edge {
+  pointer-events: auto;
+}
+
+.fv-startmenu {
+  outline: none;
+  text-align: left;
+}
+
+.fv-startmenu-categories {
+  display: flex;
+  flex-shrink: 0;
+  gap: 6px;
+  padding: 10px 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.fv-startmenu-categories::-webkit-scrollbar {
+  display: none;
+}
+
+.fv-startmenu-category {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 6px;
+  height: 28px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 14px;
+  background: rgba(127, 127, 127, 0.2);
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.fv-startmenu-category.is-active {
+  background: var(--color-accent, #47b895);
+  color: var(--color-accent-contrast, #181818);
+  font-weight: 700;
+}
+
+.fv-startmenu-app {
+  gap: 0;
+  padding: 0;
+}
+
+.fv-startmenu-app-open {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  gap: 10px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.fv-startmenu-app-info,
+.fv-startmenu-app-name,
+.fv-startmenu-app-desc {
+  display: block;
+}
+
+.fv-startmenu-pin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  margin-right: 4px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  opacity: 0.75;
+}
+
+.fv-startmenu-pin:hover {
+  background: rgba(127, 127, 127, 0.25);
+  opacity: 1;
+}
+
+.fv-startmenu-pin.is-active {
+  color: var(--color-accent, #47b895);
+  opacity: 1;
+}
+
+.fv-startmenu-power {
+  position: absolute;
+  right: 8px;
+  bottom: 52px;
+  z-index: 2;
+  width: 232px;
+  padding: 6px;
+  border: 1px solid var(--border-default, #444);
+  border-radius: 10px;
+  background: var(--menu-solid, #1c1e24);
+  color: #fff;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+
+.fv-startmenu-power button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.fv-startmenu-power button:hover,
+.fv-startmenu-power button:focus-visible {
+  outline: none;
+  background: var(--color-accent, #47b895);
+  color: var(--color-accent-contrast, #181818);
+}
+
+.fv-startmenu-confirm-area {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.fv-startmenu-confirm {
+  width: 320px;
+  padding: 20px;
+  border: 1px solid var(--border-default, #444);
+  border-radius: 12px;
+  background: var(--menu-solid, #1c1e24);
+  color: #fff;
+  font-size: 13px;
+  text-align: center;
+}
+
+.fv-startmenu-confirm h3 {
+  margin: 0 0 6px;
+  font-size: 16px;
+}
+
+.fv-startmenu-confirm p {
+  margin: 0 0 18px;
+  color: #c3cad6;
+}
+
+.fv-startmenu-confirm div {
+  display: flex;
+  gap: 8px;
+}
+
+.fv-startmenu-confirm button {
+  flex: 1;
+  height: 36px;
+  border: 0;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.12);
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.fv-startmenu-confirm button.is-primary {
+  background: var(--color-accent, #47b895);
+  color: var(--color-accent-contrast, #181818);
+}
+
+.fv-startmenu-confirm button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+/* ===== Toasts ===== */
+.de-toasts {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  z-index: 600;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(360px, calc(100vw - 16px));
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.de-toast {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid #3a3e49;
+  border-radius: 12px;
+  background: var(--menu-solid, #1c1e24);
+  color: #fff;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  font-size: 13px;
+  cursor: pointer;
+  animation: fv-menu-open 160ms ease-out;
+}
+
+.de-toast-text {
+  flex: 1;
+  min-width: 0;
+  color: #c3cad6;
+  overflow-wrap: anywhere;
+}
+
+.de-toast-text strong {
+  display: block;
+  margin-bottom: 2px;
+  color: #fff;
+}
+
+.de-toast button {
+  display: flex;
+  align-self: flex-start;
+  padding: 5px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.de-toast button:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+/* ===== Lock, power and tints ===== */
+.de-lock {
+  position: fixed;
+  inset: 0;
+  z-index: 20000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.35)),
+    var(--wallpaper-image, none) center / var(--wallpaper-size, cover) no-repeat var(--wallpaper-color, #181818);
+  color: #fff;
+  text-align: center;
+  cursor: pointer;
+}
+
+.de-lock-time {
+  font-size: 96px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.de-lock-date {
+  margin: 12px 0 56px;
+  font-size: 20px;
+}
+
+.de-lock-button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 20px;
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  border-radius: 12px;
+  outline: none;
+  background: rgba(21, 23, 28, 0.8);
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.de-power-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 20001;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  background: #000;
+  color: #8b8d94;
+  font-size: 14px;
+}
+
+.de-power-screen button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 20px;
+  border: 1px solid #3a3e49;
+  border-radius: 12px;
+  background: none;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.de-tint {
+  position: fixed;
+  inset: 0;
+  z-index: 30000;
+  background: #000;
+  pointer-events: none;
+}
+
+.de-tint--night {
+  background: #ffb46b;
+  mix-blend-mode: multiply;
+}
+
+/* ===== Motion ===== */
+.fv-no-motion *,
+.fv-no-motion *::before,
+.fv-no-motion *::after {
+  animation-duration: 1ms !important;
+  transition-duration: 0ms !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .window,
+  .window-snap-preview,
+  .de-toast {
+    transition: none;
+    animation: none;
+  }
+}
+
+/* ===== Older themes ===== */
+/* Search, categories, apps and footer are stacked in every theme. */
+body.win95-mode #menu-start {
+  flex-direction: column !important;
+  width: 320px !important;
+  padding: 2px 2px 2px 32px !important;
+}
+
+body.win95-mode #menu-start::before {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 2px;
+  width: 28px;
+  box-sizing: border-box;
+}
+
+body.win95-mode #menu-start .fv-startmenu-search,
+body.win95-mode #menu-start .fv-startmenu-empty,
+body.win95-mode #menu-start .fv-startmenu-footer {
+  display: flex;
+}
+
+body.win95-mode #menu-start .fv-startmenu-empty {
+  justify-content: center;
+  color: #404040;
+}
+
+body.win95-mode .fv-startmenu-search-input,
+body.win95-mode .fv-startmenu-footer-btn,
+body.win95-mode .fv-startmenu-app-name {
+  color: inherit;
+}
+
+body.win95-mode .fv-startmenu-search-input::placeholder {
+  color: #404040;
+}
+
+body.win95-mode .fv-startmenu-category,
+body.win95-mode .fv-startmenu-pin,
+body.win95-mode .fv-startmenu-power,
+body.win95-mode .fv-startmenu-confirm {
+  border-radius: 0;
+}
+
+body.winxp-mode .fv-startmenu > .fv-startmenu-search {
+  flex: none;
+  align-items: center;
+}
+
+body.winxp-mode .fv-startmenu-search-input {
+  color: #1a1a1a;
+}
+
+body.winxp-mode .fv-startmenu-search-input::placeholder {
+  color: #595959;
+}
+
+body.winxp-mode .fv-startmenu-app {
+  color: #1a1a1a;
+}
+
+body.winxp-mode .fv-startmenu-app:hover,
+body.winxp-mode .fv-startmenu-app--selected {
+  background: #316ac5;
+  color: #fff;
+}
+
+/* On a strong highlight everything in the row takes the colour of its text. */
+body.win95-mode .fv-startmenu-app:hover *,
+body.win95-mode .fv-startmenu-app--selected *,
+body.winxp-mode .fv-startmenu-app:hover *,
+body.winxp-mode .fv-startmenu-app--selected *,
+body.ubuntu-mode .fv-startmenu-app:hover *,
+body.ubuntu-mode .fv-startmenu-app--selected * {
+  color: #fff !important;
+}
+
+/* The buttons are on the left; the title stays clear of them. */
+body.macos-mode .window .draggable-window,
+body.ubuntu-mode .window .draggable-window {
+  gap: 12px;
+}
+
+body.macos-mode .window .actions,
+body.ubuntu-mode .window .actions {
+  flex-shrink: 0;
+  margin-right: 0;
+}
+
+body.macos-mode .window .draggable-window span,
+body.ubuntu-mode .window .draggable-window span {
+  margin-right: auto;
+}
+
+.fv-notif-panel {
+  text-align: left;
+}

@@ -1,97 +1,72 @@
 /**
  * Taskbar State Derivation
  *
- * Derives application-level state from WindowManager's window data.
- * No duplicate state — purely computed from windows[] + focusedWindowId.
+ * Derives the buttons of the dock and of the taskbar from the windows and the
+ * pinned apps. No duplicate state.
  */
 
-import { getApp, getRegisteredAppIds } from '../../../apps';
+import { getApp } from '../../../apps';
 import type { WindowData } from '../../../windowManager/Window/window.types';
 
-export interface TaskbarAppState {
+export interface TaskbarItem {
+  key: string;
   appId: string;
   name: string;
-  icon: string;
-  isOpen: boolean;
+  icon?: string;
+  /** Empty for a pinned app that is not running. */
+  windows: WindowData[];
   isFocused: boolean;
   isMinimized: boolean;
-  windowCount: number;
-  windowId?: string;
+}
+
+function createItem(key: string, appId: string, windows: WindowData[], focusedId?: string | null): TaskbarItem {
+  const app = getApp(appId);
+  return {
+    key,
+    appId,
+    name: (windows.length === 1 && windows[0].title) || app?.name || windows[0]?.title || appId,
+    icon: app?.icon ?? windows[0]?.icon,
+    windows,
+    isFocused: windows.some(w => w.id === focusedId),
+    isMinimized: windows.length > 0 && windows.every(w => w.isMinimized),
+  };
+}
+
+/** Apps the registry does not know have no appId; each of their windows is its own app. */
+const appIdOf = (win: WindowData) => win.appId || win.id;
+
+/**
+ * Pinned apps first, then the other running apps.
+ * `grouped` gives one button per app, as in OnerOS DE; otherwise every window
+ * gets its own button, as on a classic taskbar.
+ */
+export function deriveTaskbarItems(
+  allWindows: WindowData[],
+  pinned: string[],
+  focusedId: string | null | undefined,
+  grouped: boolean
+): TaskbarItem[] {
+  const windows = allWindows.filter(w => !w.isClosing);
+
+  if (!grouped) {
+    const idle = pinned.filter(appId => !windows.some(w => w.appId === appId));
+    return [
+      ...idle.map(appId => createItem(appId, appId, [])),
+      ...windows.map(w => createItem(w.id, appIdOf(w), [w], focusedId)),
+    ];
+  }
+
+  const appIds = Array.from(new Set([...pinned, ...windows.map(appIdOf)]));
+  return appIds.map(appId => createItem(appId, appId, windows.filter(w => appIdOf(w) === appId), focusedId));
 }
 
 /**
- * Derive taskbar application states from WindowManager data.
- *
- * Groups windows by appId, computes per-app visual state,
- * and includes pinned apps (registered but not open).
+ * The window that a click on a dock button should show: the last used one, or
+ * the one after it when the app already has the focus.
  */
-export function deriveTaskbarStates(
-  windows: WindowData[],
-  focusedWindowId: string | null | undefined
-): TaskbarAppState[] {
-  const result: TaskbarAppState[] = [];
-
-  // Group windows by appId
-  const appWindows = new Map<string, WindowData[]>();
-  for (const win of windows) {
-    const appId = win.appId || win.id;
-    if (!appWindows.has(appId)) {
-      appWindows.set(appId, []);
-    }
-    appWindows.get(appId)!.push(win);
-  }
-
-  // Build state for each registered app
-  const registeredIds = getRegisteredAppIds();
-
-  for (const appId of registeredIds) {
-    const app = getApp(appId);
-    if (!app) continue;
-
-    const wins = appWindows.get(appId) || [];
-    const isOpen = wins.length > 0;
-    const isFocused = wins.some(w => w.id === focusedWindowId);
-    const isMinimized = isOpen && wins.every(w => w.isMinimized);
-    const windowCount = wins.length;
-
-    // Find the best window ID for focus/restore actions
-    // Prefer focused > most recent > first
-    const focusedWin = wins.find(w => w.id === focusedWindowId);
-    const nonMinimized = wins.find(w => !w.isMinimized);
-    const bestWin = focusedWin || nonMinimized || wins[0];
-
-    result.push({
-      appId,
-      name: app.name,
-      icon: app.icon,
-      isOpen,
-      isFocused,
-      isMinimized,
-      windowCount,
-      windowId: bestWin?.id,
-    });
-  }
-
-  return result;
-}
-
-/**
- * Get the best window to focus for a given app.
- * Priority: focused window > most recent non-minimized > most recent minimized.
- */
-export function getBestWindowForApp(
-  appId: string,
-  windows: WindowData[],
-  focusedWindowId: string | null | undefined
-): WindowData | null {
-  const appWins = windows.filter(w => (w.appId || w.id) === appId);
-  if (appWins.length === 0) return null;
-
-  const focused = appWins.find(w => w.id === focusedWindowId);
-  if (focused) return focused;
-
-  const nonMinimized = appWins.find(w => !w.isMinimized);
-  if (nonMinimized) return nonMinimized;
-
-  return appWins[appWins.length - 1];
+export function getNextWindow(item: TaskbarItem, focusedId: string | null | undefined): WindowData | undefined {
+  const at = item.windows.findIndex(w => w.id === focusedId);
+  if (at >= 0) return item.windows[(at + 1) % item.windows.length];
+  return [...item.windows].sort((a, b) =>
+    Number(!!a.isMinimized) - Number(!!b.isMinimized) || (b.zIndex ?? 0) - (a.zIndex ?? 0))[0];
 }

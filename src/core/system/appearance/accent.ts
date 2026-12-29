@@ -68,12 +68,35 @@ function rgba(hex: string, alpha: number): string {
   return `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${alpha})`;
 }
 
+/** Relative luminance as defined by WCAG. */
+function luminance(hex: string): number {
+  const rgb = hexToRgb(hex);
+  if (!rgb) return 0;
+  const [r, g, b] = [rgb.r, rgb.g, rgb.b].map(v => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** Text on the accent: dark as in OnerOS DE, or white where dark is hard to read. */
+export function accentContrast(hex: string): string {
+  const dark = '#181818';
+  return (luminance(hex) + 0.05) / (luminance(dark) + 0.05) >= 4.5 ? dark : '#ffffff';
+}
+
+export function isHexColor(value: string): boolean {
+  return /^#[a-f\d]{6}$/i.test(value);
+}
+
 /**
  * Apply accent color as CSS custom properties on :root.
  * Derives hover, active, subtle, and contrast variants.
  * No style element injection.
  */
 export function applyAccentColor(color: string): void {
+  // Half-typed colours would break every derived value and be stored.
+  if (!isHexColor(color)) return;
   const body = document.body;
 
   body.style.setProperty('--color-accent', color);
@@ -82,13 +105,13 @@ export function applyAccentColor(color: string): void {
   body.style.setProperty('--color-accent-hover', darken(color, 10));
   body.style.setProperty('--color-accent-active', darken(color, 20));
   body.style.setProperty('--color-accent-subtle', rgba(color, 0.12));
-  body.style.setProperty('--color-accent-contrast', '#ffffff');
+  body.style.setProperty('--color-accent-contrast', accentContrast(color));
 
   body.style.setProperty('--fv-accent', color);
   body.style.setProperty('--fv-accent-hover', darken(color, 10));
   body.style.setProperty('--fv-accent-active', darken(color, 20));
   body.style.setProperty('--fv-accent-subtle', rgba(color, 0.12));
-  body.style.setProperty('--fv-accent-contrast', '#ffffff');
+  body.style.setProperty('--fv-accent-contrast', accentContrast(color));
 
   localStorage.setItem(STORAGE_KEYS.ACCENT_COLOR, color);
 }
@@ -144,7 +167,7 @@ export function resetAccentColor(): void {
  */
 export function restoreAccentColor(): string | null {
   const saved = localStorage.getItem(STORAGE_KEYS.ACCENT_COLOR);
-  if (saved) {
+  if (saved && isHexColor(saved)) {
     applyAccentColor(saved);
     removeInjectedAccentStyle();
     return saved;
@@ -158,6 +181,11 @@ export function restoreAccentColor(): string | null {
 export function getCurrentAccentColor(): string {
   const stored = localStorage.getItem(STORAGE_KEYS.ACCENT_COLOR);
   if (stored) return stored;
-  const computed = getComputedStyle(document.documentElement).getPropertyValue('--color-accent').trim();
-  return computed || DEFAULT_ACCENT;
+  const computed = getComputedStyle(document.body).getPropertyValue('--color-accent').trim();
+  if (!computed) return DEFAULT_ACCENT;
+  // The build may shorten #000080 to "navy"; a canvas gives the hex code back.
+  const context = document.createElement('canvas').getContext('2d');
+  if (!context) return computed;
+  context.fillStyle = computed;
+  return context.fillStyle;
 }

@@ -5,14 +5,17 @@
  * Stores only app IDs — all metadata comes from App Registry.
  */
 
+import { useEffect, useState } from 'react';
 import { isAppRegistered } from '../../apps';
 
 const STORAGE_KEY = 'os_pinned_apps';
+const PINS_CHANGED = 'os:pins_changed';
 
 export const DEFAULT_PINNED_APPS: readonly string[] = [
   'google',
   'facebook',
   'bing',
+  'linuxmode',
 ];
 
 /**
@@ -37,6 +40,22 @@ export function loadPinnedApps(): string[] {
 export function savePinnedApps(appIds: string[]): void {
   const validated = validatePinnedApps(appIds);
   localStorage.setItem(STORAGE_KEY, JSON.stringify(validated));
+  window.dispatchEvent(new CustomEvent(PINS_CHANGED));
+}
+
+/** Pinned app IDs that follow every change. */
+export function usePinnedApps(): string[] {
+  const [pinned, setPinned] = useState(loadPinnedApps);
+  useEffect(() => {
+    const update = () => setPinned(loadPinnedApps());
+    window.addEventListener(PINS_CHANGED, update);
+    window.addEventListener('storage', update);
+    return () => {
+      window.removeEventListener(PINS_CHANGED, update);
+      window.removeEventListener('storage', update);
+    };
+  }, []);
+  return pinned;
 }
 
 /**
@@ -44,7 +63,6 @@ export function savePinnedApps(appIds: string[]): void {
  * - Remove unknown app IDs
  * - Remove duplicates (keep first occurrence)
  * - Preserve ordering
- * - Fall back to defaults if result is empty
  */
 export function validatePinnedApps(appIds: string[]): string[] {
   const seen = new Set<string>();
@@ -57,7 +75,8 @@ export function validatePinnedApps(appIds: string[]): string[] {
     }
   }
 
-  return valid.length > 0 ? valid : [...DEFAULT_PINNED_APPS];
+  // An empty list is a choice: everything was unpinned.
+  return valid;
 }
 
 /**

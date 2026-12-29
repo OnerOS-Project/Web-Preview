@@ -11,6 +11,8 @@ type Listener = (notifications: SystemNotification[]) => void;
 
 let notifications: SystemNotification[] = [];
 let idCounter = 0;
+/** The oldest ones make place for new ones. */
+const MAX_NOTIFICATIONS = 50;
 const listeners = new Set<Listener>();
 
 function notifyListeners() {
@@ -23,7 +25,7 @@ function generateId(): string {
 
 export function subscribeNotifications(fn: Listener): () => void {
   listeners.add(fn);
-  return () => listeners.delete(fn);
+  return () => { listeners.delete(fn); };
 }
 
 export function getNotifications(): SystemNotification[] {
@@ -43,7 +45,7 @@ export function notify(title: string, message?: string, type: NotificationType =
     createdAt: Date.now(),
     read: false,
   };
-  notifications = [notif, ...notifications];
+  notifications = [notif, ...notifications].slice(0, MAX_NOTIFICATIONS);
   notifyListeners();
   return notif;
 }
@@ -66,6 +68,7 @@ export function markAsRead(id: string): void {
 }
 
 export function markAllAsRead(): void {
+  if (notifications.every(n => n.read)) return;
   notifications = notifications.map(n => ({ ...n, read: true }));
   notifyListeners();
 }

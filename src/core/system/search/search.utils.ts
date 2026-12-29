@@ -1,10 +1,12 @@
 import { getAllApps } from '../../apps';
 import { searchSettings } from './searchRegistry';
-import type { SearchResult, SearchResultGroup } from './search.types';
+import type { SearchResult } from './search.types';
 
-export function searchSystem(query: string, openWindow: (id: string) => void): SearchResult[] {
+type OpenWindow = (id: string, args?: Record<string, unknown>) => void;
+
+export function searchSystem(query: string, openWindow: OpenWindow): SearchResult[] {
   if (!query.trim()) return [];
-  const q = query.toLowerCase();
+  const q = query.trim().toLowerCase();
 
   const appResults = getAllApps()
     .filter(app =>
@@ -19,6 +21,7 @@ export function searchSystem(query: string, openWindow: (id: string) => void): S
       title: app.name,
       subtitle: app.description,
       icon: app.icon,
+      path: ['Applications', app.name],
       action: () => openWindow(app.id),
     }));
 
@@ -28,23 +31,9 @@ export function searchSystem(query: string, openWindow: (id: string) => void): S
     title: s.title,
     subtitle: s.description,
     icon: s.icon,
-    action: () => openWindow(s.appId),
+    path: ['Settings', s.title],
+    action: () => openWindow('settings', { page: s.page }),
   }));
 
   return [...appResults, ...settingResults];
-}
-
-export function searchSystemGrouped(query: string, openWindow: (id: string) => void): SearchResultGroup[] {
-  if (!query.trim()) return [];
-  const results = searchSystem(query, openWindow);
-  if (results.length === 0) return [];
-
-  const groups: SearchResultGroup[] = [];
-  const apps = results.filter(r => r.type === 'app');
-  const settings = results.filter(r => r.type === 'setting');
-
-  if (apps.length > 0) groups.push({ label: 'APPLICATIONS', results: apps });
-  if (settings.length > 0) groups.push({ label: 'SETTINGS', results: settings });
-
-  return groups;
 }

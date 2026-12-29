@@ -122,7 +122,7 @@
 
 .os-app-btn-primary {
   background: var(--color-accent);
-  color: white;
+  color: var(--color-accent-contrast, white);
 }
 
 .os-app-btn-primary:hover {

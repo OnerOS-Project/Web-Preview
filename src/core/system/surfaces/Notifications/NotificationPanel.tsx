@@ -1,15 +1,15 @@
-import React, { useState, useEffect } from 'react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faXmark, faCheck, faInfoCircle, faExclamationTriangle, faCircleExclamation } from '@fortawesome/free-solid-svg-icons';
-import { subscribeNotifications, getNotifications, dismissNotification, clearNotifications, markAllAsRead } from '../../notifications';
-import type { SystemNotification } from '../../notifications';
+import React from 'react';
+import { Icon } from '../../../../components/Icon';
+import type { IconName } from '../../../../components/Icon';
+import { dismissNotification, clearNotifications } from '../../notifications';
+import type { NotificationType, SystemNotification } from '../../notifications';
 
-const TYPE_ICONS = {
-  info: faInfoCircle,
-  success: faCheck,
-  warning: faExclamationTriangle,
-  error: faCircleExclamation,
-} as const;
+export const TYPE_ICONS: Record<NotificationType, IconName> = {
+  info: 'info',
+  success: 'check',
+  warning: 'warning',
+  error: 'warning',
+};
 
 function timeAgo(ts: number): string {
   const diff = Date.now() - ts;
@@ -22,26 +22,16 @@ function timeAgo(ts: number): string {
 }
 
 interface NotificationPanelProps {
-  isOpen: boolean;
-  onToggle: () => void;
+  notifications: SystemNotification[];
 }
 
-const NotificationPanel: React.FC<NotificationPanelProps> = ({ isOpen, onToggle }) => {
-  const [notifications, setNotifications] = useState<SystemNotification[]>([]);
-
-  useEffect(() => {
-    setNotifications(getNotifications());
-    return subscribeNotifications(setNotifications);
-  }, []);
-
-  if (!isOpen) return null;
-
+const NotificationPanel: React.FC<NotificationPanelProps> = ({ notifications }) => {
   return (
     <div className="fv-notif-panel" role="dialog" aria-label="Notifications">
       <div className="fv-notif-header">
         <h3>Notifications</h3>
         {notifications.length > 0 && (
-          <button className="fv-notif-clear" onClick={() => { clearNotifications(); markAllAsRead(); }}>
+          <button className="fv-notif-clear" onClick={clearNotifications}>
             Clear all
           </button>
         )}
@@ -59,7 +49,7 @@ const NotificationPanel: React.FC<NotificationPanelProps> = ({ isOpen, onToggle 
               aria-label={n.title}
             >
               <div className={`fv-notif-icon fv-notif-icon--${n.type}`}>
-                <FontAwesomeIcon icon={TYPE_ICONS[n.type]} />
+                <Icon name={TYPE_ICONS[n.type]} size={18} />
               </div>
               <div className="fv-notif-content">
                 <div className="fv-notif-title">{n.title}</div>
@@ -71,7 +61,7 @@ const NotificationPanel: React.FC<NotificationPanelProps> = ({ isOpen, onToggle 
                 onClick={() => dismissNotification(n.id)}
                 aria-label={`Dismiss notification: ${n.title}`}
               >
-                <FontAwesomeIcon icon={faXmark} />
+                <Icon name="close" size={14} />
               </button>
             </div>
           ))

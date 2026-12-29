@@ -5,11 +5,12 @@ A web-based desktop environment with window management, themed apps, and a modul
 
 ## Features
 
-- **Window Manager** — Open, close, focus, drag, resize, and maximize application windows
+- **Window Manager** — Open, close, focus, drag, resize, snap, and maximize application windows on 4 workspaces
 - **Application Registry** — Centralized app manifests with lazy loading and single-instance support
 - **7 Themes** — Modern, Centered, Win95, WinXP, macOS, Ubuntu, OnerOS 2026 — all apps respond dynamically
 - **Accent Colors** — User-configurable accent that propagates to every internal app
-- **Wallpaper System** — Default wallpaper or solid color background
+- **Wallpaper System** — Pictures of OnerOS DE or a solid color background
+- **OnerOS DE Layout** — Top panel with search and action center, dock, notifications, lock screen (theme OnerOS 2026)
 - **System Surfaces** — Taskbar, Start Menu, Clock, App Switcher with context menus
 - **Responsive** — Works on desktop, tablet, and mobile with fixed taskbar on touch devices
 - **Internal Apps** — Settings, Personalization, Tools, DevZone, Linux Mode, MPlayer, WinSync, KDialer

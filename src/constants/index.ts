@@ -19,6 +19,7 @@ export const STORAGE_KEYS = {
   THEME: 'os_theme',
   WALLPAPER_TYPE: 'os_wallpaper_type',
   WALLPAPER_COLOR: 'os_wallpaper_color',
+  WALLPAPER_FIT: 'os_wallpaper_fit',
   ACCENT_COLOR: 'os_accent_color',
   LINUXMODE_HISTORY: 'linuxmode_shell_history',
   KDIALER_CONTACTS: 'kdialer_contacts',
