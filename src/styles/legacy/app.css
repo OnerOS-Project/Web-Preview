@@ -23,7 +23,7 @@ code {
 /* Three squares; each one is the large one in turn. */
 .os-loader-squares {
   position: absolute;
-  bottom: 12vh;
+  bottom: calc(12vh + 20px);
   left: 0;
   right: 0;
   display: flex;
@@ -37,7 +37,7 @@ code {
   width: 20px;
   height: 20px;
   border-radius: 4px;
-  background: #47b895;
+  background: #fff;
   transform: scale(0.5);
   animation: loading_square 1.2s ease-in-out infinite backwards;
 }
