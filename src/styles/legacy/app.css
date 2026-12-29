@@ -20,6 +20,42 @@ code {
   animation: loading_anim 2.5s infinite;
 }
 
+/* Three squares; each one is the large one in turn. */
+.os-loader-squares {
+  position: absolute;
+  bottom: 12vh;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  height: 24px;
+}
+
+.os-loader-squares span {
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  background: #47b895;
+  transform: scale(0.5);
+  animation: loading_square 1.2s ease-in-out infinite backwards;
+}
+
+/* The middle one is first: small, large, small. */
+.os-loader-squares span:nth-child(3) { animation-delay: 0.4s; }
+.os-loader-squares span:nth-child(1) { animation-delay: 0.8s; }
+
+@keyframes loading_square {
+  0%, 50%, 100% { transform: scale(0.5); }
+  15%, 33% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .os-loader-squares span { animation: none; }
+  .os-loader-squares span:nth-child(2) { transform: scale(1); }
+}
+
 /* Background */
 #os-background {
   background-color: var(--wallpaper-color, #181818);
