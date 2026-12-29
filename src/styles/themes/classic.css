@@ -69,6 +69,53 @@
   background: #6e6e6e;
 }
 
+/* ===== Start button of Windows 95 ===== */
+/* Low and flat; the space above and below it in the taskbar can be clicked too. */
+#os-taskbar.win95-theme .menu {
+  position: relative;
+  box-sizing: border-box;
+  width: auto;
+  min-width: 0;
+  height: 24px !important;
+  min-height: 0;
+  margin: 0;
+  padding: 0 5px 0 4px !important;
+  gap: 5px !important;
+  border: 2px solid;
+  border-color: #fff #404040 #404040 #fff !important;
+}
+
+#os-taskbar.win95-theme .menu::before {
+  content: '';
+  position: absolute;
+  inset: -12px -6px;
+}
+
+#os-taskbar.win95-theme .menu:active,
+#os-taskbar.win95-theme .menu[aria-expanded='true'] {
+  border-color: #404040 #fff #fff #404040 !important;
+}
+
+#os-taskbar.win95-theme .fv-taskbar-menu-icon {
+  align-content: center;
+  justify-content: center;
+  grid-template-columns: repeat(2, 7px);
+  gap: 1px;
+  width: 16px;
+  height: 16px;
+}
+
+#os-taskbar.win95-theme .menu .menu-square {
+  width: 7px !important;
+  height: 7px !important;
+}
+
+#os-taskbar.win95-theme .menu::after {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1;
+}
+
 /* ===== Title bars of the windows in the background ===== */
 body.win95-mode .window:not(.active) .draggable-window {
   background: linear-gradient(90deg, #808080 0%, #b5b5b5 100%);
