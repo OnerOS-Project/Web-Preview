@@ -31,6 +31,8 @@ export interface DesktopPreferences {
   lockAfter: number;
   /** Show the login screen when the desktop has loaded. */
   loginAtStart: boolean;
+  /** Ask for the demo password on the login and lock screen. */
+  askPassword: boolean;
   quickLaunch: string[];
 }
 
@@ -54,6 +56,7 @@ export const DEFAULT_PREFERENCES: DesktopPreferences = {
   brightness: 100,
   lockAfter: 0,
   loginAtStart: true,
+  askPassword: false,
   quickLaunch: ['google', 'linuxmode', 'mplayer'],
 };
 

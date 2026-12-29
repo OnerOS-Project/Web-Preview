@@ -447,9 +447,53 @@
   outline-offset: 2px;
 }
 
+.de-lock-form {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+
+.de-lock-form input {
+  flex: 1;
+  box-sizing: border-box;
+  min-width: 0;
+  height: 46px;
+  padding: 0 16px;
+  border: 2px solid var(--color-accent, #47b895);
+  border-radius: 10px;
+  outline: none;
+  background: #1c1e24;
+  color: #fff;
+  /* Phones zoom into fields with smaller text. */
+  font: inherit;
+  font-size: 16px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.de-lock-form input:focus-visible {
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.6);
+}
+
+.de-lock-form input[aria-invalid='true'] {
+  border-color: #f87171;
+}
+
+.de-lock-form .de-lock-button {
+  flex: 0 0 46px;
+}
+
+.de-lock-card small b {
+  color: #fff;
+}
+
+.de-lock.has-password {
+  cursor: default;
+}
+
 /* Phones that lie on their side */
 @media (max-height: 480px) {
-  .de-lock { flex-direction: row; flex-wrap: wrap; align-content: center; column-gap: 32px; }
+  .de-lock { flex-direction: row; flex-wrap: wrap; align-content: center; gap: 28px 32px; }
   .de-lock-time { font-size: 56px; }
   .de-lock-date { margin: 0; }
   .de-lock-card { padding: 14px 20px; }
