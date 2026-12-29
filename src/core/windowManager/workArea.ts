@@ -18,11 +18,15 @@ export const DOCK_GAP = 8;
 
 const LEGACY_TASKBAR_HEIGHT = 52;
 const MOBILE_WIDTH = 768;
+/** Phones that lie on their side. The same numbers are in responsive.css. */
+const MOBILE_HEIGHT = 480;
+/** Space around snapped windows in the OnerOS DE layout. */
+const SNAP_GAP = 8;
 /** Part of a title bar that always stays reachable. */
 const VISIBLE_EDGE = 80;
 
 /** On phones every window fills the work area. */
-export const isMobile = () => window.innerWidth <= MOBILE_WIDTH;
+export const isMobile = () => window.innerWidth <= MOBILE_WIDTH || window.innerHeight <= MOBILE_HEIGHT;
 
 export function measureWorkArea(): WorkArea {
   const theme = getThemeById(getStoredThemeId());
@@ -32,7 +36,7 @@ export function measureWorkArea(): WorkArea {
 
   if (theme.showTopBar) {
     top = prefs.panelHiding === 'never' ? panelHeight() : 0;
-    bottom = prefs.dockHiding === 'never' ? dockHeight() + 2 * DOCK_GAP : 0;
+    bottom = prefs.dockHiding === 'never' ? dockHeight() + DOCK_GAP : 0;
   } else {
     const taskbar = document.getElementById('os-taskbar');
     bottom = taskbar?.offsetHeight ? window.innerHeight - taskbar.offsetTop : LEGACY_TASKBAR_HEIGHT;
@@ -43,27 +47,32 @@ export function measureWorkArea(): WorkArea {
 
 /** The place of a snapped or maximized window; null for a floating one. */
 export function getSnapBounds(mode: WindowLayoutMode, area: WorkArea): WindowBounds | null {
-  const { left, top, width, height } = area;
-  const halfW = width / 2;
-  const halfH = height / 2;
+  if (mode === 'maximized') return { ...area };
+
+  const gap = getThemeById(getStoredThemeId()).showTopBar ? SNAP_GAP : 0;
+  const left = area.left + gap;
+  const top = area.top + gap;
+  const height = area.height - 2 * gap;
+  const halfW = (area.width - 3 * gap) / 2;
+  const halfH = (area.height - 3 * gap) / 2;
+  const right = left + halfW + gap;
+  const lower = top + halfH + gap;
 
   switch (mode) {
-    case 'maximized':
-      return { ...area };
     case 'left':
       return { left, top, width: halfW, height };
     case 'right':
-      return { left: left + halfW, top, width: halfW, height };
+      return { left: right, top, width: halfW, height };
     case 'left-quarter':
     case 'top-left':
       return { left, top, width: halfW, height: halfH };
     case 'right-quarter':
     case 'top-right':
-      return { left: left + halfW, top, width: halfW, height: halfH };
+      return { left: right, top, width: halfW, height: halfH };
     case 'bottom-left':
-      return { left, top: top + halfH, width: halfW, height: halfH };
+      return { left, top: lower, width: halfW, height: halfH };
     case 'bottom-right':
-      return { left: left + halfW, top: top + halfH, width: halfW, height: halfH };
+      return { left: right, top: lower, width: halfW, height: halfH };
     default:
       return null;
   }

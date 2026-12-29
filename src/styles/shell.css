@@ -44,9 +44,32 @@
   border-radius: 0;
 }
 
-.window .border-window {
+/*
+ * One box draws the frame. The outer box had its own colour, height and corners,
+ * which showed up beside the line as soon as another window lay behind it.
+ */
+#window-frame .window {
+  background: none;
+}
+
+#window-frame .window .border-window {
   position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
   height: 100%;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+#window-frame .window .draggable-window {
+  flex-shrink: 0;
+  box-sizing: border-box;
+  border-radius: 0;
+}
+
+/* Only the glass style of OnerOS 2026 has it. */
+.window-glass {
+  display: none;
 }
 
 .window .draggable-window span {

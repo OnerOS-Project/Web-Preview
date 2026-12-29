@@ -52,6 +52,7 @@ const Window: React.FC<WindowProps> = props => {
 
     // During a drag the element is moved directly and React only gets the result.
     let current: WindowBounds = latest.current.rect;
+    let origin: WindowBounds = current;
     let snapTarget: WindowLayoutMode | null = null;
     let previewTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -119,10 +120,17 @@ const Window: React.FC<WindowProps> = props => {
           show(clampBounds({ ...win.bounds, left: event.clientX0 - share * win.bounds.width, top: from.top }, area));
           latest.current.onPlace(id, current);
         }
+        origin = current;
       })
       .on('dragmove', event => {
         const { workArea: area } = latest.current;
-        show(clampBounds({ ...current, left: current.left + event.dx, top: current.top + event.dy }, area));
+        // Counted from where the drag began: a window that was held back at an edge
+        // meets the pointer again at the same part of its title bar.
+        show(clampBounds({
+          ...origin,
+          left: origin.left + event.clientX - event.clientX0,
+          top: origin.top + event.clientY - event.clientY0,
+        }, area));
         const canSnap = event.pointerType !== 'touch' && localStorage.getItem('os_snap_enabled') !== 'false';
         setTarget(canSnap ? getSnapMode(event.clientX, event.clientY, area) : null);
       })
@@ -214,6 +222,7 @@ const Window: React.FC<WindowProps> = props => {
         aria-label={windowData.title}
       >
         <div className={WINDOW_CLASSES.BORDER}>
+          <div className="window-glass" aria-hidden="true" />
           <div ref={handleRef} style={{ position: 'relative', zIndex: 2, touchAction: 'none' }}>
             <WindowHeader
               title={windowData.title}

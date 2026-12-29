@@ -993,75 +993,172 @@ body.oneros2026-mode .context-menu-title {
   color: #c3cad6;
 }
 
-/* ===== Windows ===== */
+/* ===== Windows =====
+ * The frame of oneros-wm (crates/oneros-wm/src/frame.rs): a solid title bar that
+ * includes the line at the top, square buttons and no shadow.
+ */
 body.oneros2026-mode .window {
+  --frame-line: 2px;
+  --frame-title: 32px;
+  --frame-text: 14px;
+  --frame-button: calc(var(--frame-title) - 4px);
   border-radius: 8px;
-  background: none;
-  box-shadow: var(--fv-elevation-2);
+  box-shadow: none;
   color: #fff;
   font-family: inherit;
   font-size: 13px;
 }
 
-body.oneros2026-mode .window.active {
-  box-shadow: var(--fv-elevation-4);
+body.oneros2026-mode.fv-frames-small .window {
+  --frame-line: 1px;
+  --frame-title: 24px;
+  --frame-text: 12px;
+}
+
+body.oneros2026-mode.fv-frames-none .window,
+body.oneros2026-mode .window.maximized {
+  --frame-line: 0px;
 }
 
 body.oneros2026-mode .window .border-window {
-  overflow: hidden;
-  border: 2px solid var(--border-default);
-  border-radius: 8px;
-  background: var(--de-glass);
-  backdrop-filter: var(--de-blur);
-  -webkit-backdrop-filter: var(--de-blur);
+  border: var(--frame-line) solid var(--window-border);
+  background: var(--bg-secondary);
 }
 
-body.oneros2026-mode.fv-frames-small .window .border-window { border-width: 1px; }
-body.oneros2026-mode.fv-frames-none .window .border-window { border-width: 0; }
-body.oneros2026-mode .window.active .border-window { border-color: var(--color-accent); }
-body.oneros2026-mode .window.maximized .border-window { border-width: 0; border-radius: 0; }
+body.oneros2026-mode .window.active .border-window {
+  border-color: var(--color-accent);
+}
 
+/*
+ * Glass shows the blurred wallpaper and never the windows below. The picture is
+ * fixed to the screen and only cut out here, so it stands still during a drag.
+ */
+body.oneros2026-mode:not(.fv-opaque) .window-glass {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  display: block;
+  clip-path: inset(0);
+  background: var(--wallpaper-color, #181818);
+}
+
+body.oneros2026-mode:not(.fv-opaque) .window-glass::before {
+  content: '';
+  position: fixed;
+  inset: -48px;
+  background: var(--wallpaper-image, none) center / var(--wallpaper-size, cover) no-repeat var(--wallpaper-color, #181818);
+  filter: blur(24px);
+}
+
+body.oneros2026-mode:not(.fv-opaque) .window-glass::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: var(--de-glass);
+}
+
+/* A scaled window would take the fixed picture with it. */
+body.oneros2026-mode .window--opening { animation-name: fv-fade-in; }
+body.oneros2026-mode .window--closing { animation-name: de-window-close; }
+
+@keyframes de-window-close {
+  to { opacity: 0; }
+}
+
+/* The title is centred on the window, but never below the buttons. */
 body.oneros2026-mode .window .draggable-window,
 body.oneros2026-mode .window.active .draggable-window {
-  height: 32px;
-  padding: 0 4px 0 100px;
-  border-bottom: 1px solid var(--border-default);
-  background: transparent;
+  display: grid;
+  grid-template-columns: minmax(6px, 1fr) minmax(0, auto) minmax(max-content, 1fr);
+  align-items: start;
+  height: calc(var(--frame-title) - var(--frame-line));
+  padding: 0 calc(6px - var(--frame-line));
+  border-bottom: 1px solid var(--window-border);
+  background: var(--window-titlebar);
   color: #a3adbd;
-  font-size: 13px;
-  font-weight: 600;
-  text-align: center;
+  font-size: var(--frame-text);
+  font-weight: 500;
   cursor: default;
-}
-
-body.oneros2026-mode.fv-frames-small .window .draggable-window {
-  height: 26px;
 }
 
 body.oneros2026-mode .window.active .draggable-window {
   color: #fff;
 }
 
+body.oneros2026-mode .window .draggable-window > span {
+  grid-column: 2;
+  margin-top: calc(2px - var(--frame-line));
+  font-size: inherit;
+  line-height: var(--frame-button);
+}
+
 body.oneros2026-mode .window .actions {
-  gap: 0;
-  min-width: 96px;
+  grid-column: 3;
   justify-content: flex-end;
+  gap: 0;
+  margin-top: calc(2px - var(--frame-line));
+  padding-left: 8px;
 }
 
 body.oneros2026-mode .window .actions > div {
-  width: 28px;
-  height: 24px;
+  position: relative;
+  width: var(--frame-button);
+  height: var(--frame-button);
   border-radius: 6px;
   color: inherit;
 }
 
 body.oneros2026-mode .window .actions > div:hover {
-  background: var(--de-highlight);
+  background: #2a2d36;
 }
 
-body.oneros2026-mode .window .actions > .action-close:hover {
-  background: #d93f3f;
-  color: #fff;
+body.oneros2026-mode .window .actions > div:active {
+  background: #3a3e49;
+  transform: none;
+}
+
+/* The signs of the DE: 10 pixels wide, with lines of one pixel. */
+body.oneros2026-mode .window .action-minimize svg,
+body.oneros2026-mode .window .action-maximize svg {
+  display: none;
+}
+
+body.oneros2026-mode .window .action-minimize::before,
+body.oneros2026-mode .window .action-maximize::before,
+body.oneros2026-mode .window.maximized .action-maximize::after {
+  content: '';
+  position: absolute;
+  top: calc(50% - 5px);
+  left: calc(50% - 5px);
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+}
+
+body.oneros2026-mode .window .action-minimize::before {
+  top: 50%;
+  height: 1px;
+  background: currentColor;
+}
+
+body.oneros2026-mode .window .action-maximize::before {
+  border: 1px solid;
+  background: linear-gradient(currentColor, currentColor) 0 1px / 100% 1px no-repeat;
+}
+
+body.oneros2026-mode .window.maximized .action-maximize::before {
+  margin-top: 3px;
+  width: 7px;
+  height: 7px;
+  background: none;
+}
+
+body.oneros2026-mode .window.maximized .action-maximize::after {
+  margin-left: 3px;
+  width: 7px;
+  height: 7px;
+  border: solid;
+  border-width: 1px 1px 0 0;
 }
 
 /* ===== App shell ===== */
@@ -1144,7 +1241,7 @@ body.oneros2026-mode #os-background .os-version {
 
 /* Large touch targets, as on the other themes. */
 @media (hover: none) and (pointer: coarse) {
-  body.oneros2026-mode .window .draggable-window {
-    height: 40px !important;
+  body.oneros2026-mode .window {
+    --frame-title: 40px !important;
   }
 }
