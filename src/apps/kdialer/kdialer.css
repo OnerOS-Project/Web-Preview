@@ -3,7 +3,7 @@
 .kdialer-container {
   width: 100%;
   height: 100%;
-  background: linear-gradient(135deg, var(--bg-primary) 0%, #0f172a 100%);
+  background: var(--bg-primary);
   color: var(--text-secondary);
   display: flex;
   flex-direction: column;
@@ -737,4 +737,13 @@
   .action-btn, .add-contact-btn, .end-call-btn {
     min-height: 44px;
   }
+}
+
+/* The whole dial pad fits on low screens. */
+@media (max-height: 900px) {
+  .dialpad { gap: 8px; }
+  .dial-button { aspect-ratio: auto; height: 68px; min-height: 0; border-radius: 34px; }
+}
+@media (max-height: 700px) {
+  .dial-button { height: 46px; }
 }

@@ -1,46 +1,71 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faScrewdriverWrench, faCamera, faChartBar, faClipboard, faVideo, faPalette, faPenToSquare, faFloppyDisk, faTrash, faCircle, faStop, faPlay } from '@fortawesome/free-solid-svg-icons';
+import { systemAlert } from '../../components/SystemAlert';
+import { copyText } from '../../utils/clipboard';
+import { loadJSON, saveJSON } from '../../utils/storage';
 import './toolsapp.css';
+
+const getSelectionBox = ({ from, to }) => ({
+  left: Math.min(from.x, to.x),
+  top: Math.min(from.y, to.y),
+  width: Math.abs(from.x - to.x),
+  height: Math.abs(from.y - to.y),
+});
 
 function ToolsApp() {
   const [activeTab, setActiveTab] = useState('screenshot');
   
   const [screenshotData, setScreenshotData] = useState(null);
+  // "Select Area": drag over the picture to keep a part of it.
+  const [isCropping, setIsCropping] = useState(false);
+  const [selection, setSelection] = useState(null);
   const [screenshotMode, setScreenshotMode] = useState('fullscreen');
   
   const [cpuUsage, setCpuUsage] = useState(0);
   const [memoryUsage, setMemoryUsage] = useState(0);
   const [processes, setProcesses] = useState([]);
   
-  const [clipboardHistory, setClipboardHistory] = useState([]);
+  const [clipboardHistory, setClipboardHistory] = useState(() => loadJSON('toolsapp_clipboard', []));
   const [clipboardMonitor, setClipboardMonitor] = useState(false);
   
   const [isRecording, setIsRecording] = useState(false);
   const [recordingTime, setRecordingTime] = useState(0);
   const [recordings, setRecordings] = useState([]);
+  const recordingsRef = useRef(recordings);
+  recordingsRef.current = recordings;
   const mediaRecorderRef = useRef(null);
   const chunksRef = useRef([]);
   const streamRef = useRef(null);
   
   const [pickedColor, setPickedColor] = useState('#000000');
-  const [colorHistory, setColorHistory] = useState([]);
+  const [colorHistory, setColorHistory] = useState(() => loadJSON('toolsapp_colors', []));
   const canvasRef = useRef(null);
   
-  const [notes, setNotes] = useState([]);
+  const [notes, setNotes] = useState(() => loadJSON('toolsapp_notes', []));
   const [currentNote, setCurrentNote] = useState('');
 
+  // Recordings live in memory only; older versions stored links that no longer work.
   useEffect(() => {
-    const savedClipboard = localStorage.getItem('toolsapp_clipboard');
-    const savedNotes = localStorage.getItem('toolsapp_notes');
-    const savedRecordings = localStorage.getItem('toolsapp_recordings');
-    const savedColors = localStorage.getItem('toolsapp_colors');
-    
-    if (savedClipboard) setClipboardHistory(JSON.parse(savedClipboard));
-    if (savedNotes) setNotes(JSON.parse(savedNotes));
-    if (savedRecordings) setRecordings(JSON.parse(savedRecordings));
-    if (savedColors) setColorHistory(JSON.parse(savedColors));
+    localStorage.removeItem('toolsapp_recordings');
+    return () => {
+      streamRef.current?.getTracks().forEach(track => track.stop());
+      recordingsRef.current.forEach(recording => URL.revokeObjectURL(recording.url));
+    };
   }, []);
+
+  // Without polling: when something is copied here and when the user comes back.
+  useEffect(() => {
+    if (!clipboardMonitor) return;
+    const capture = () => setTimeout(() => captureClipboard(false), 50);
+    captureClipboard(true).then(isAllowed => { if (!isAllowed) setClipboardMonitor(false); });
+    document.addEventListener('copy', capture);
+    window.addEventListener('focus', capture);
+    return () => {
+      document.removeEventListener('copy', capture);
+      window.removeEventListener('focus', capture);
+    };
+  }, [clipboardMonitor]);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -95,25 +120,65 @@ function ToolsApp() {
   }, [activeTab]);
 
   const takeScreenshot = async () => {
+    if (!navigator.mediaDevices?.getDisplayMedia) {
+      systemAlert('This browser cannot capture the screen', 'warning');
+      return;
+    }
+    let stream;
     try {
-      const stream = await navigator.mediaDevices.getDisplayMedia({
-        video: { mediaSource: 'screen' }
+      stream = await navigator.mediaDevices.getDisplayMedia({
+        video: { displaySurface: screenshotMode === 'window' ? 'window' : 'monitor' }
       });
-      const track = stream.getVideoTracks()[0];
-      const imageCapture = new ImageCapture(track);
-      const bitmap = await imageCapture.grabFrame();
-      track.stop();
+      const video = document.createElement('video');
+      video.srcObject = stream;
+      video.muted = true;
+      await video.play();
 
       const canvas = document.createElement('canvas');
-      canvas.width = bitmap.width;
-      canvas.height = bitmap.height;
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(bitmap, 0, 0);
-      const dataUrl = canvas.toDataURL('image/png');
-      setScreenshotData(dataUrl);
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      canvas.getContext('2d').drawImage(video, 0, 0);
+      setSelection(null);
+      setIsCropping(screenshotMode === 'area');
+      setScreenshotData(canvas.toDataURL('image/png'));
     } catch (err) {
-      console.log('Screenshot cancelled');
+      systemAlert(err.name === 'NotAllowedError' ? 'Screenshot cancelled' : `Screenshot failed: ${err.message}`, 'warning');
+    } finally {
+      stream?.getTracks().forEach(track => track.stop());
     }
+  };
+
+  /** Pointer position on the picture, from 0 to 1. */
+  const getPicturePoint = (e) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const share = (value) => Math.max(0, Math.min(1, value));
+    return { x: share((e.clientX - rect.left) / rect.width), y: share((e.clientY - rect.top) / rect.height) };
+  };
+
+  const startSelection = (e) => {
+    if (!isCropping) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const from = getPicturePoint(e);
+    setSelection({ from, to: from });
+  };
+
+  const cropScreenshot = (e) => {
+    if (!isCropping || !selection) return;
+    const image = e.currentTarget.querySelector('img');
+    const box = getSelectionBox(selection);
+    const width = Math.round(box.width * image.naturalWidth);
+    const height = Math.round(box.height * image.naturalHeight);
+    setSelection(null);
+    // A click without a drag selects nothing.
+    if (width < 4 || height < 4) return;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    canvas.getContext('2d').drawImage(image,
+      box.left * image.naturalWidth, box.top * image.naturalHeight, width, height, 0, 0, width, height);
+    setIsCropping(false);
+    setScreenshotData(canvas.toDataURL('image/png'));
   };
 
   const downloadScreenshot = () => {
@@ -125,40 +190,44 @@ function ToolsApp() {
   };
 
   const startRecording = async () => {
+    if (!navigator.mediaDevices?.getDisplayMedia || !window.MediaRecorder) {
+      systemAlert('This browser cannot record the screen', 'warning');
+      return;
+    }
     try {
-      const stream = await navigator.mediaDevices.getDisplayMedia({
-        video: { mediaSource: 'screen' },
-        audio: false
-      });
+      const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
 
       streamRef.current = stream;
       const mediaRecorder = new MediaRecorder(stream);
       mediaRecorderRef.current = mediaRecorder;
       chunksRef.current = [];
+      const startedAt = Date.now();
 
       mediaRecorder.ondataavailable = (e) => {
         if (e.data.size > 0) chunksRef.current.push(e.data);
       };
 
       mediaRecorder.onstop = () => {
-        const blob = new Blob(chunksRef.current, { type: 'video/webm' });
-        const url = URL.createObjectURL(blob);
-        const newRecording = {
+        const url = URL.createObjectURL(new Blob(chunksRef.current, { type: 'video/webm' }));
+        setRecordings(previous => [{
           id: Date.now(),
-          duration: recordingTime,
+          duration: Math.round((Date.now() - startedAt) / 1000),
           timestamp: new Date().toISOString(),
-          name: `Recording ${recordings.length + 1}`,
-          url: url,
-        };
-        const updated = [newRecording, ...recordings];
-        setRecordings(updated);
+          name: `Recording ${previous.length + 1}`,
+          url,
+        }, ...previous]);
         stream.getTracks().forEach(t => t.stop());
+        streamRef.current = null;
+        setIsRecording(false);
       };
+
+      // "Stop sharing" of the browser ends the recording as well.
+      stream.getVideoTracks()[0].addEventListener('ended', stopRecording);
 
       mediaRecorder.start();
       setIsRecording(true);
     } catch (err) {
-      console.log('Recording cancelled');
+      systemAlert(err.name === 'NotAllowedError' ? 'Recording cancelled' : `Recording failed: ${err.message}`, 'warning');
     }
   };
 
@@ -173,23 +242,26 @@ function ToolsApp() {
     window.open(url, '_blank');
   };
 
-  const addToClipboard = async () => {
+  /** Add the clipboard to the history; false when the browser does not allow it. */
+  const captureClipboard = async (showErrors) => {
     try {
       const text = await navigator.clipboard.readText();
-      if (text && !clipboardHistory.includes(text)) {
-        const updated = [text, ...clipboardHistory].slice(0, 20);
-        setClipboardHistory(updated);
-        localStorage.setItem('toolsapp_clipboard', JSON.stringify(updated));
+      if (text) {
+        setClipboardHistory(previous => {
+          if (previous.includes(text)) return previous;
+          const updated = [text, ...previous].slice(0, 20);
+          saveJSON('toolsapp_clipboard', updated);
+          return updated;
+        });
       }
-    } catch (error) {
-      console.log('Clipboard access denied');
+      return true;
+    } catch {
+      if (showErrors) systemAlert('The browser did not allow access to the clipboard', 'warning');
+      return false;
     }
   };
 
-  const copyToClipboard = (text) => {
-    navigator.clipboard.writeText(text);
-    console.log('Copied to clipboard!');
-  };
+  const copyToClipboard = copyText;
 
   const clearClipboardHistory = () => {
     setClipboardHistory([]);
@@ -197,9 +269,9 @@ function ToolsApp() {
   };
 
   const deleteRecording = (id) => {
-    const updated = recordings.filter(r => r.id !== id);
-    setRecordings(updated);
-    localStorage.setItem('toolsapp_recordings', JSON.stringify(updated));
+    const recording = recordings.find(r => r.id === id);
+    if (recording) URL.revokeObjectURL(recording.url);
+    setRecordings(recordings.filter(r => r.id !== id));
   };
 
   const formatTime = (seconds) => {
@@ -211,8 +283,10 @@ function ToolsApp() {
   const pickColor = (e) => {
     if (!canvasRef.current) return;
     const rect = canvasRef.current.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
+    // The canvas can be shown smaller or larger than its own pixels.
+    const { width, height } = canvasRef.current;
+    const x = Math.min(width - 1, Math.floor(((e.clientX - rect.left) / rect.width) * width));
+    const y = Math.min(height - 1, Math.floor(((e.clientY - rect.top) / rect.height) * height));
     
     const ctx = canvasRef.current.getContext('2d');
     const imageData = ctx.getImageData(x, y, 1, 1);
@@ -230,7 +304,7 @@ function ToolsApp() {
     if (!colorHistory.includes(pickedColor)) {
       const updated = [pickedColor, ...colorHistory].slice(0, 20);
       setColorHistory(updated);
-      localStorage.setItem('toolsapp_colors', JSON.stringify(updated));
+      saveJSON('toolsapp_colors', updated);
     }
   };
 
@@ -243,14 +317,14 @@ function ToolsApp() {
     };
     const updated = [newNote, ...notes];
     setNotes(updated);
-    localStorage.setItem('toolsapp_notes', JSON.stringify(updated));
+    saveJSON('toolsapp_notes', updated);
     setCurrentNote('');
   };
 
   const deleteNote = (id) => {
     const updated = notes.filter(n => n.id !== id);
     setNotes(updated);
-    localStorage.setItem('toolsapp_notes', JSON.stringify(updated));
+    saveJSON('toolsapp_notes', updated);
   };
 
   return (
@@ -334,7 +408,26 @@ function ToolsApp() {
             </div>
             {screenshotData && (
               <div className="screenshot-preview">
-                <img src={screenshotData} alt="Screenshot" />
+                {isCropping && <p>Drag over the picture to select an area.</p>}
+                <div
+                  className={`screenshot-picture ${isCropping ? 'is-cropping' : ''}`}
+                  onPointerDown={startSelection}
+                  onPointerMove={(e) => {
+                    const to = getPicturePoint(e);
+                    setSelection(current => current && { ...current, to });
+                  }}
+                  onPointerUp={cropScreenshot}
+                >
+                  <img src={screenshotData} alt="Screenshot" draggable={false} />
+                  {selection && (
+                    <div
+                      className="screenshot-selection"
+                      style={Object.fromEntries(
+                        Object.entries(getSelectionBox(selection)).map(([key, share]) => [key, `${share * 100}%`])
+                      )}
+                    />
+                  )}
+                </div>
                 <div className="screenshot-actions">
                   <button onClick={downloadScreenshot}><FontAwesomeIcon icon={faFloppyDisk} /> Download</button>
                   <button onClick={() => setScreenshotData(null)}><FontAwesomeIcon icon={faTrash} /> Clear</button>
@@ -347,6 +440,7 @@ function ToolsApp() {
         {activeTab === 'monitor' && (
           <div className="tool-panel">
             <h3>System Monitor</h3>
+            <p className="empty-message">A browser cannot read the real load: these numbers are simulated.</p>
             <div className="monitor-stats">
               <div className="stat-box">
                 <h4>CPU Usage</h4>
@@ -391,7 +485,7 @@ function ToolsApp() {
           <div className="tool-panel">
             <h3>Clipboard Manager</h3>
             <div className="clipboard-controls">
-              <button onClick={addToClipboard}><FontAwesomeIcon icon={faClipboard} /> Capture Current</button>
+              <button onClick={() => captureClipboard(true)}><FontAwesomeIcon icon={faClipboard} /> Capture Current</button>
               <button onClick={clearClipboardHistory}><FontAwesomeIcon icon={faTrash} /> Clear All</button>
               <label>
                 <input 
@@ -479,7 +573,7 @@ function ToolsApp() {
                     className="color-hex"
                   />
                   <button onClick={saveColor}><FontAwesomeIcon icon={faFloppyDisk} /> Save</button>
-                  <button onClick={() => navigator.clipboard.writeText(pickedColor)}>
+                  <button onClick={() => copyText(pickedColor)}>
                     <FontAwesomeIcon icon={faClipboard} /> Copy
                   </button>
                 </div>

@@ -1,52 +1,44 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPhone, faPlus, faUser, faTrash, faArrowUp, faArrowDown, faCheck, faDeleteLeft } from '@fortawesome/free-solid-svg-icons';
 import { systemAlert } from '../../components/SystemAlert';
+import { loadJSON, saveJSON } from '../../utils/storage';
 import './kdialer.css';
+
+const DEFAULT_CONTACTS = [
+  { id: 1, name: 'John Doe', phone: '+1234567890' },
+  { id: 2, name: 'Jane Smith', phone: '+9876543210' },
+  { id: 3, name: 'Bob Wilson', phone: '+1122334455' }
+];
 
 function KDialer() {
   const [phoneNumber, setPhoneNumber] = useState('');
   const [callStatus, setCallStatus] = useState('idle'); // idle, calling, connected, ended
   const [callDuration, setCallDuration] = useState(0);
-  const [contacts, setContacts] = useState([]);
-  const [recentCalls, setRecentCalls] = useState([]);
+  const [contacts, setContacts] = useState(() => loadJSON('kdialer_contacts', DEFAULT_CONTACTS));
+  const [recentCalls, setRecentCalls] = useState(() => loadJSON('kdialer_recent', []));
+  // Connects the call, or closes the "Call Ended" screen.
+  const callTimerRef = useRef(null);
   const [activeTab, setActiveTab] = useState('dialer');
   const [newContact, setNewContact] = useState({ name: '', phone: '' });
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Load data from localStorage
+  useEffect(() => () => clearTimeout(callTimerRef.current), []);
+
   useEffect(() => {
-    const savedContacts = localStorage.getItem('kdialer_contacts');
-    const savedCalls = localStorage.getItem('kdialer_recent');
-    
-    if (savedContacts) {
-      setContacts(JSON.parse(savedContacts));
-    } else {
-      // Default contacts
-      const defaultContacts = [
-        { id: 1, name: 'John Doe', phone: '+1234567890' },
-        { id: 2, name: 'Jane Smith', phone: '+9876543210' },
-        { id: 3, name: 'Bob Wilson', phone: '+1122334455' }
-      ];
-      setContacts(defaultContacts);
-      localStorage.setItem('kdialer_contacts', JSON.stringify(defaultContacts));
-    }
-    
-    if (savedCalls) {
-      setRecentCalls(JSON.parse(savedCalls));
-    }
-  }, []);
+    saveJSON('kdialer_contacts', contacts);
+  }, [contacts]);
+
+  useEffect(() => {
+    saveJSON('kdialer_recent', recentCalls);
+  }, [recentCalls]);
 
   // Call duration timer
   useEffect(() => {
-    let interval;
-    if (callStatus === 'connected') {
-      interval = setInterval(() => {
-        setCallDuration(prev => prev + 1);
-      }, 1000);
-    } else {
-      setCallDuration(0);
-    }
+    if (callStatus !== 'connected') return;
+    const interval = setInterval(() => {
+      setCallDuration(prev => prev + 1);
+    }, 1000);
     return () => clearInterval(interval);
   }, [callStatus]);
 
@@ -71,42 +63,37 @@ function KDialer() {
   };
 
   const makeCall = (number = phoneNumber) => {
-    if (!number) return;
-    
+    // One call at a time.
+    if (!number || callStatus === 'calling' || callStatus === 'connected') return;
+
+    clearTimeout(callTimerRef.current);
+    setPhoneNumber(number);
+    setCallDuration(0);
     setCallStatus('calling');
-    
+
     // Simulate call connecting
-    setTimeout(() => {
+    callTimerRef.current = setTimeout(() => {
       setCallStatus('connected');
-      
-      // Add to recent calls
-      const newCall = {
+      setRecentCalls(calls => [{
         id: Date.now(),
-        number: number,
+        number,
         type: 'outgoing',
         duration: 0,
         timestamp: new Date().toISOString()
-      };
-      
-      const updatedCalls = [newCall, ...recentCalls].slice(0, 20);
-      setRecentCalls(updatedCalls);
-      localStorage.setItem('kdialer_recent', JSON.stringify(updatedCalls));
+      }, ...calls].slice(0, 20));
     }, 2000);
   };
 
   const endCall = () => {
+    // A call that is ended while it rings must not connect afterwards.
+    clearTimeout(callTimerRef.current);
+
     if (callStatus === 'connected') {
-      // Update call duration in recent calls
-      const updatedCalls = [...recentCalls];
-      if (updatedCalls[0]) {
-        updatedCalls[0].duration = callDuration;
-        setRecentCalls(updatedCalls);
-        localStorage.setItem('kdialer_recent', JSON.stringify(updatedCalls));
-      }
+      setRecentCalls(([current, ...older]) => (current ? [{ ...current, duration: callDuration }, ...older] : []));
     }
-    
+
     setCallStatus('ended');
-    setTimeout(() => {
+    callTimerRef.current = setTimeout(() => {
       setCallStatus('idle');
       setPhoneNumber('');
     }, 1500);
@@ -124,22 +111,16 @@ function KDialer() {
       phone: newContact.phone
     };
     
-    const updatedContacts = [...contacts, contact];
-    setContacts(updatedContacts);
-    localStorage.setItem('kdialer_contacts', JSON.stringify(updatedContacts));
+    setContacts([...contacts, contact]);
     setNewContact({ name: '', phone: '' });
   };
 
   const deleteContact = (id) => {
-    const updatedContacts = contacts.filter(c => c.id !== id);
-    setContacts(updatedContacts);
-    localStorage.setItem('kdialer_contacts', JSON.stringify(updatedContacts));
+    setContacts(contacts.filter(c => c.id !== id));
   };
 
   const deleteRecentCall = (id) => {
-    const updatedCalls = recentCalls.filter(c => c.id !== id);
-    setRecentCalls(updatedCalls);
-    localStorage.setItem('kdialer_recent', JSON.stringify(updatedCalls));
+    setRecentCalls(recentCalls.filter(c => c.id !== id));
   };
 
   const filteredContacts = contacts.filter(contact =>
@@ -182,7 +163,9 @@ function KDialer() {
                   <input
                     type="text"
                     value={phoneNumber}
-                    readOnly
+                    onChange={(e) => setPhoneNumber(e.target.value.replace(/[^\d*#+]/g, '').slice(0, 15))}
+                    onKeyDown={(e) => { if (e.key === 'Enter') makeCall(); }}
+                    inputMode="tel"
                     placeholder="Enter phone number"
                     className="phone-input"
                   />
@@ -301,7 +284,6 @@ function KDialer() {
                       <button 
                         className="call-contact-btn"
                         onClick={() => {
-                          setPhoneNumber(contact.phone);
                           setActiveTab('dialer');
                           makeCall(contact.phone);
                         }}

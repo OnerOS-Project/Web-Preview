@@ -1,6 +1,27 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { systemAlert } from '../../components/SystemAlert';
+import { copyText } from '../../utils/clipboard';
+import { loadJSON, saveJSON } from '../../utils/storage';
 import './devzone.css';
+
+// btoa and atob only know Latin-1, so text goes through UTF-8 bytes.
+const encodeBase64 = (text) => {
+  let binary = '';
+  new TextEncoder().encode(text).forEach(byte => { binary += String.fromCharCode(byte); });
+  return btoa(binary);
+};
+
+const decodeBase64 = (base64) => {
+  const bytes = Uint8Array.from(atob(base64.trim()), char => char.charCodeAt(0));
+  return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+};
+
+const MAX_REGEX_MATCHES = 1000;
+
+const digest = async (algorithm, text) => {
+  const buffer = await crypto.subtle.digest(algorithm, new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(buffer), byte => byte.toString(16).padStart(2, '0')).join('');
+};
 
 function DevZone() {
   const [activeTab, setActiveTab] = useState('json');
@@ -27,10 +48,11 @@ function DevZone() {
   const [regexPattern, setRegexPattern] = useState('');
   const [regexFlags, setRegexFlags] = useState('g');
   const [regexTestString, setRegexTestString] = useState('');
-  const [regexMatches, setRegexMatches] = useState([]);
+  const [regexMatches, setRegexMatches] = useState(null);
 
   // Hash Generator State
   const [hashInput, setHashInput] = useState('');
+  const latestHashInput = useRef('');
   const [hashOutputs, setHashOutputs] = useState({
     md5: '',
     sha1: '',
@@ -41,10 +63,7 @@ function DevZone() {
   const [snippetTitle, setSnippetTitle] = useState('');
   const [snippetCode, setSnippetCode] = useState('');
   const [snippetLanguage, setSnippetLanguage] = useState('javascript');
-  const [savedSnippets, setSavedSnippets] = useState(() => {
-    const saved = localStorage.getItem('devzone_snippets');
-    return saved ? JSON.parse(saved) : [];
-  });
+  const [savedSnippets, setSavedSnippets] = useState(() => loadJSON('devzone_snippets', []));
 
   // JSON Formatter Functions
   const formatJSON = () => {
@@ -73,9 +92,9 @@ function DevZone() {
   const handleBase64 = () => {
     try {
       if (base64Mode === 'encode') {
-        setBase64Output(btoa(base64Input));
+        setBase64Output(encodeBase64(base64Input));
       } else {
-        setBase64Output(atob(base64Input));
+        setBase64Output(decodeBase64(base64Input));
       }
     } catch (e) {
       setBase64Output('Error: ' + e.message);
@@ -140,7 +159,9 @@ function DevZone() {
       let match;
       
       if (regexFlags.includes('g')) {
-        while ((match = regex.exec(regexTestString)) !== null) {
+        while (matches.length < MAX_REGEX_MATCHES && (match = regex.exec(regexTestString)) !== null) {
+          // An empty match does not move on by itself and would repeat forever.
+          if (match[0] === '') regex.lastIndex++;
           matches.push({
             match: match[0],
             index: match.index,
@@ -166,9 +187,8 @@ function DevZone() {
 
   // Hash Generator Functions
   const generateHashes = async (text) => {
-    // Simple hash implementations (for demo purposes)
-    // In production, use crypto library
-    
+    latestHashInput.current = text;
+    // Browsers have no MD5, so this one stays a demo.
     const simpleHash = (str, seed = 0) => {
       let h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed;
       for (let i = 0, ch; i < str.length; i++) {
@@ -181,11 +201,13 @@ function DevZone() {
       return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16).padStart(16, '0');
     };
 
-    setHashOutputs({
-      md5: simpleHash(text, 1),
-      sha1: simpleHash(text, 2).padStart(40, '0'),
-      sha256: simpleHash(text, 3).padStart(64, '0')
-    });
+    let sha1 = 'Needs a secure (https) page';
+    let sha256 = sha1;
+    if (window.crypto?.subtle) {
+      [sha1, sha256] = await Promise.all([digest('SHA-1', text), digest('SHA-256', text)]);
+    }
+    // Only the hashes of the last typed text count.
+    if (latestHashInput.current === text) setHashOutputs({ md5: simpleHash(text, 1), sha1, sha256 });
   };
 
   // Code Snippet Functions
@@ -205,7 +227,7 @@ function DevZone() {
 
     const updated = [...savedSnippets, newSnippet];
     setSavedSnippets(updated);
-    localStorage.setItem('devzone_snippets', JSON.stringify(updated));
+    saveJSON('devzone_snippets', updated);
     
     setSnippetTitle('');
     setSnippetCode('');
@@ -215,7 +237,7 @@ function DevZone() {
   const deleteSnippet = (id) => {
     const updated = savedSnippets.filter(s => s.id !== id);
     setSavedSnippets(updated);
-    localStorage.setItem('devzone_snippets', JSON.stringify(updated));
+    saveJSON('devzone_snippets', updated);
   };
 
   const loadSnippet = (snippet) => {
@@ -224,11 +246,7 @@ function DevZone() {
     setSnippetLanguage(snippet.language);
   };
 
-  const copyToClipboard = (text) => {
-    navigator.clipboard.writeText(text).then(() => {
-      systemAlert('Copied to clipboard!', 'success');
-    });
-  };
+  const copyToClipboard = copyText;
 
   return (
     <div className="devzone-container">
@@ -424,11 +442,11 @@ function DevZone() {
               onChange={(e) => setRegexTestString(e.target.value)}
               rows={6}
             />
-            <button onClick={testRegex}>Test Regex</button>
-            {regexMatches.length > 0 && (
+            <button onClick={testRegex} disabled={!regexPattern}>Test Regex</button>
+            {regexMatches && (
               <div className="regex-results">
-                <h4>Matches: {regexMatches[0].error ? 0 : regexMatches.length}</h4>
-                {regexMatches[0].error ? (
+                <h4>Matches: {regexMatches[0]?.error ? 0 : regexMatches.length}</h4>
+                {regexMatches[0]?.error ? (
                   <div className="error-message">{regexMatches[0].error}</div>
                 ) : (
                   regexMatches.map((match, i) => (
@@ -465,17 +483,17 @@ function DevZone() {
                 <button onClick={() => copyToClipboard(hashOutputs.md5)}>Copy</button>
               </div>
               <div className="hash-output-item">
-                <label>SHA1-like:</label>
+                <label>SHA-1:</label>
                 <input type="text" value={hashOutputs.sha1} readOnly />
                 <button onClick={() => copyToClipboard(hashOutputs.sha1)}>Copy</button>
               </div>
               <div className="hash-output-item">
-                <label>SHA256-like:</label>
+                <label>SHA-256:</label>
                 <input type="text" value={hashOutputs.sha256} readOnly />
                 <button onClick={() => copyToClipboard(hashOutputs.sha256)}>Copy</button>
               </div>
             </div>
-            <p className="hash-note">Note: These are demo hashes for UI purposes only</p>
+            <p className="hash-note">Note: SHA-1 and SHA-256 are real. The MD5-like value is a demo, not MD5.</p>
           </div>
         )}
 
