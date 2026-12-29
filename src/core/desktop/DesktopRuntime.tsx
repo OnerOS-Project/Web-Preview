@@ -14,8 +14,9 @@ import { usePreferences } from '../system/preferences/desktopPreferences';
 
 const DesktopRuntime: React.FC<DesktopRuntimeProps> = ({ children, isBooted = true }) => {
   const { showTopBar } = useTheme();
-  const { lockAfter } = usePreferences();
-  const [isLocked, setIsLocked] = useState(false);
+  const { lockAfter, loginAtStart } = usePreferences();
+  const [isLocked, setIsLocked] = useState(loginAtStart);
+  const [hasLoggedIn, setHasLoggedIn] = useState(!loginAtStart);
   const [isOff, setIsOff] = useState(false);
 
   useEffect(() => {
@@ -60,7 +61,15 @@ const DesktopRuntime: React.FC<DesktopRuntimeProps> = ({ children, isBooted = tr
         )}
       </WindowManager>
 
-      {isLocked && <LockScreen onUnlock={() => setIsLocked(false)} />}
+      {isLocked && (
+        <LockScreen
+          isLogin={!hasLoggedIn}
+          onUnlock={() => {
+            setIsLocked(false);
+            setHasLoggedIn(true);
+          }}
+        />
+      )}
       <SystemEffects />
     </div>
   );

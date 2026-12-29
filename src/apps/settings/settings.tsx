@@ -387,9 +387,12 @@ const NotificationsPage: React.FC = () => {
 const LOCK_TIMES = [0, 1, 5, 10, 30];
 
 const LockPage: React.FC = () => {
-  const { lockAfter } = usePreferences();
+  const { lockAfter, loginAtStart } = usePreferences();
   return (
     <Card note="The Web Preview has no accounts, so the lock screen does not ask for a password.">
+      <Row title="Login screen at startup">
+        <Switch label="Login screen at startup" checked={loginAtStart} onChange={value => setPreferences({ loginAtStart: value })} />
+      </Row>
       <Row title="Lock when idle">
         <select value={lockAfter} aria-label="Lock when idle" onChange={e => setPreferences({ lockAfter: Number(e.target.value) })}>
           {LOCK_TIMES.map(minutes => (

@@ -29,6 +29,8 @@ export interface DesktopPreferences {
   brightness: number;
   /** Minutes without input, 0 for never. */
   lockAfter: number;
+  /** Show the login screen when the desktop has loaded. */
+  loginAtStart: boolean;
   quickLaunch: string[];
 }
 
@@ -51,6 +53,7 @@ export const DEFAULT_PREFERENCES: DesktopPreferences = {
   muted: false,
   brightness: 100,
   lockAfter: 0,
+  loginAtStart: true,
   quickLaunch: ['google', 'linuxmode', 'mplayer'],
 };
 

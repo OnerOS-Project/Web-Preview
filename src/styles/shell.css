@@ -378,30 +378,84 @@
 }
 
 .de-lock-time {
-  font-size: 96px;
-  font-weight: 700;
+  font-size: 76px;
+  font-weight: 300;
   line-height: 1;
 }
 
 .de-lock-date {
-  margin: 12px 0 56px;
-  font-size: 20px;
+  margin: 12px 0 28px;
+  font-size: 16px;
+}
+
+/* The card of the DE, without a password: the preview has no accounts. */
+.de-lock-card {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: min(390px, calc(100vw - 32px));
+  padding: 26px;
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  border-radius: 16px;
+  background: rgba(21, 23, 28, 0.78);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+}
+
+.de-lock-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 78px;
+  height: 78px;
+  border: 2px solid var(--color-accent, #47b895);
+  border-radius: 50%;
+  background: #1c1e24;
+}
+
+.de-lock-card strong {
+  margin: 16px 0 20px;
+  font-size: 17px;
+}
+
+.de-lock-card small {
+  margin-top: 16px;
+  color: #c3cad6;
+  font-size: 12px;
 }
 
 .de-lock-button {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 10px;
-  height: 44px;
-  padding: 0 20px;
-  border: 1px solid rgba(255, 255, 255, 0.26);
-  border-radius: 12px;
-  outline: none;
-  background: rgba(21, 23, 28, 0.8);
-  color: inherit;
+  width: 100%;
+  height: 46px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--color-accent, #47b895);
+  color: var(--color-accent-contrast, #181818);
   font: inherit;
   font-size: 14px;
+  font-weight: 600;
   cursor: pointer;
+}
+
+.de-lock-button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+/* Phones that lie on their side */
+@media (max-height: 480px) {
+  .de-lock { flex-direction: row; flex-wrap: wrap; align-content: center; column-gap: 32px; }
+  .de-lock-time { font-size: 56px; }
+  .de-lock-date { margin: 0; }
+  .de-lock-card { padding: 14px 20px; }
+  .de-lock-avatar { width: 48px; height: 48px; }
+  .de-lock-card strong { margin: 8px 0 10px; }
+  .de-lock-card small { margin-top: 8px; }
 }
 
 .de-power-screen {

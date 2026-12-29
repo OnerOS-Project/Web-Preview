@@ -3,10 +3,10 @@ import { useNow } from '../../../hooks/useNow';
 import { Icon } from '../../../components/Icon';
 
 /**
- * Lock screen. The Web Preview has no accounts, so there is no password to
- * ask for: it hides the desktop until a key or a click.
+ * Login screen after the start, and lock screen later. The Web Preview has no
+ * accounts, so there is no password to ask for: a key or a click is enough.
  */
-const LockScreen: React.FC<{ onUnlock: () => void }> = ({ onUnlock }) => {
+const LockScreen: React.FC<{ isLogin?: boolean; onUnlock: () => void }> = ({ isLogin = false, onUnlock }) => {
   const now = useNow();
   const ref = useRef<HTMLButtonElement>(null);
 
@@ -19,7 +19,7 @@ const LockScreen: React.FC<{ onUnlock: () => void }> = ({ onUnlock }) => {
       className="de-lock"
       role="dialog"
       aria-modal="true"
-      aria-label="Screen locked"
+      aria-label={isLogin ? 'Log in' : 'Screen locked'}
       onClick={onUnlock}
       onKeyDown={e => {
         e.stopPropagation();
@@ -32,10 +32,15 @@ const LockScreen: React.FC<{ onUnlock: () => void }> = ({ onUnlock }) => {
       <div className="de-lock-date">
         {now.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })}
       </div>
-      <button ref={ref} type="button" className="de-lock-button">
-        <Icon name="lock" size={18} />
-        Click or press any key to unlock
-      </button>
+      <div className="de-lock-card">
+        <span className="de-lock-avatar"><Icon name="user" size={36} /></span>
+        <strong>OnerOS</strong>
+        <button ref={ref} type="button" className="de-lock-button">
+          <Icon name={isLogin ? 'forward' : 'lock'} size={18} />
+          {isLogin ? 'Log in' : 'Unlock'}
+        </button>
+        <small>Click or press any key</small>
+      </div>
     </div>
   );
 };
