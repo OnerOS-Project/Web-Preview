@@ -1,5 +1,5 @@
 # OnerOS - One OS For Your Devices
-### Web Preview v3.1.0
+### Web Preview v4.0.0
 
 A web-based desktop environment with window management, themed apps, and a modular architecture.
 

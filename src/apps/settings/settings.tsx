@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { APP_VERSION } from '../../constants';
 import { AppIcon, Icon } from '../../components/Icon';
 import { Slider, Switch } from '../../components/controls';
 import { getAllApps } from '../../core/apps';
@@ -420,7 +421,7 @@ const ShortcutsPage: React.FC = () => (
 const AboutPage: React.FC = () => (
   <>
     <Card>
-      <Row title="OnerOS Web Preview" description="Desktop of OnerOS in the browser"><span className="set-value">3.1.0</span></Row>
+      <Row title="OnerOS Web Preview" description="Desktop of OnerOS in the browser"><span className="set-value">{APP_VERSION}</span></Row>
       <Row title="Browser"><span className="set-value">{navigator.userAgent.match(/(Firefox|Edg|OPR|Chrome|Safari)\/[\d.]+/)?.[0] ?? 'Unknown'}</span></Row>
       <Row title="Screen"><span className="set-value">{window.innerWidth} × {window.innerHeight}</span></Row>
     </Card>

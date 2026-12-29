@@ -1,4 +1,5 @@
 import React, { useCallback, useState } from "react";
+import { APP_VERSION } from '../../../constants';
 import { ContextMenu } from '../../../components/ContextMenu';
 import { lockScreen, openApp, reloadDesktop } from '../../system/session';
 
@@ -24,7 +25,7 @@ const BackgroundLayer: React.FC<BackgroundLayerProps> = ({ children }) => {
         }}
       >
         <p className="os-version">
-          OnerOS Web (Preview) 3.1.0
+          OnerOS Web (Preview) {APP_VERSION}
         </p>
       </div>
 

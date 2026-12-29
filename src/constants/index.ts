@@ -1,3 +1,6 @@
+/** Shown on the desktop and in Settings; keep it equal to package.json. */
+export const APP_VERSION = '4.0.0';
+
 export const WINDOW_DEFAULTS = {
   MIN_WIDTH: 152,
   MIN_HEIGHT: 170,
