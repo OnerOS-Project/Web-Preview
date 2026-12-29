@@ -29,7 +29,7 @@
   }
 
   #os-taskbar:not(.oneros2026-theme) #clock h3 {
-    font-size: 20px !important;
+    font-size: 13px !important;
   }
 
   /* Start Menu */
@@ -62,19 +62,15 @@
     width: 100% !important;
   }
 
-  .window .border-window {
-    border-width: 2px !important;
-  }
-
-  .draggable-window {
+  body:not(.oneros2026-mode) .draggable-window {
     padding: 4px 8px !important;
   }
 
-  .draggable-window span {
+  body:not(.oneros2026-mode) .draggable-window span {
     font-size: 0.8rem !important;
   }
 
-  .actions {
+  body:not(.oneros2026-mode) .actions {
     gap: 6px !important;
   }
 
@@ -105,7 +101,7 @@
   }
 
   #os-taskbar:not(.oneros2026-theme) #clock h3 {
-    font-size: 16px !important;
+    font-size: 12px !important;
   }
 
   /* Start menu full width on mobile */
@@ -119,13 +115,8 @@
 
 /* ===== SMALL MOBILE (max-width: 360px) ===== */
 @media screen and (max-width: 360px) {
-
-  .draggable-window {
+  body:not(.oneros2026-mode) .draggable-window {
     padding: 3px 6px !important;
-  }
-
-  .draggable-window span {
-    font-size: 0.7rem !important;
   }
 
   #os-taskbar:not(.oneros2026-theme) {
@@ -145,7 +136,7 @@
 /* ===== TOUCH DEVICE OPTIMIZATIONS ===== */
 @media (hover: none) and (pointer: coarse) {
   /* Larger touch targets */
-  .actions div {
+  body:not(.oneros2026-mode) .actions div {
     width: 32px !important;
     height: 32px !important;
     display: flex !important;
@@ -185,5 +176,69 @@
 
   body:not(.oneros2026-mode) #menu-start {
     max-height: 70vh;
+  }
+}
+
+/* ===== WINDOWS ON PHONES ===== */
+/* They fill the screen (isMobile in workArea.ts), so they need no frame. */
+@media (max-width: 768px), (max-height: 480px) {
+  #window-frame .window {
+    --frame-line: 0px !important;
+    min-width: 0;
+    min-height: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  #window-frame .window .border-window {
+    border-width: 0 !important;
+  }
+
+  .draggable-window {
+    cursor: default;
+  }
+}
+
+/* ===== TASKBAR ON PHONES ===== */
+/* The programs get the space between the menu and the clock, and scroll in it. */
+@media (max-width: 768px) {
+  #os-taskbar:not(.oneros2026-theme):not(.macos-theme) .fv-taskbar-left,
+  #os-taskbar:not(.oneros2026-theme):not(.macos-theme) .fv-taskbar-right {
+    flex: 0 0 auto;
+    margin: 0;
+    padding: 0;
+  }
+
+  #os-taskbar:not(.oneros2026-theme):not(.macos-theme) .fv-taskbar-center {
+    position: static;
+    flex: 1 1 0;
+    justify-content: flex-start;
+    min-width: 0;
+    max-width: none;
+    margin: 0 4px;
+    transform: none;
+  }
+
+  #os-taskbar:not(.oneros2026-theme) .apps button {
+    flex-shrink: 0;
+  }
+
+  #os-taskbar:not(.oneros2026-theme):not(.macos-theme) #clock {
+    position: static;
+    padding: 4px 6px;
+  }
+
+  #os-taskbar:not(.oneros2026-theme) #clock h3 {
+    margin: 0 !important;
+    white-space: nowrap;
+  }
+}
+
+/* An icon that is cut off at the edge of a scrolled bar fades out. */
+@media (max-width: 768px) {
+  #os-taskbar .fv-taskbar-center {
+    padding: 0 8px !important;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 8px, #000 calc(100% - 8px), transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 8px, #000 calc(100% - 8px), transparent);
   }
 }

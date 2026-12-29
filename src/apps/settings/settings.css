@@ -444,6 +444,13 @@ body.oneros2026-mode .settings-app {
 .set-theme--oneros2026 .set-theme-bar { right: 28%; bottom: 3px; left: 28%; border-radius: 3px; background: rgba(21, 23, 28, 0.85); }
 
 /* ===== Narrow windows ===== */
+/* Pictures stay side by side, below their title. */
+@container (max-width: 700px) {
+  .set-row:has(.set-choice) .set-row-text {
+    flex-basis: 100%;
+  }
+}
+
 @container (max-width: 620px) {
   .set-sidebar {
     display: none;
