@@ -16,6 +16,7 @@ import { usePreferences } from '../../preferences/desktopPreferences';
 import { useBarHiding } from '../../useBarHiding';
 import { deriveTaskbarItems, getNextWindow } from './taskbarState';
 import type { TaskbarItem } from './taskbarState';
+import ScrollArrows from './ScrollArrows';
 import NotificationBell from '../Notifications/NotificationBell';
 
 export interface TaskbarProps extends WindowManagerContextValue {
@@ -218,31 +219,33 @@ const Taskbar: React.FC<TaskbarProps> = props => {
         </div>
 
         {/* CENTER ZONE: Applications */}
-        <div className="apps fv-taskbar-center" ref={appsRef}>
-          {items.map(item => {
-            const state = item.isFocused ? 'focused' : item.isMinimized ? 'minimized' : 'open';
-            const isRunning = item.windows.length > 0;
-            return (
-              <button
-                key={item.key}
-                type="button"
-                className={[
-                  'fv-taskbar-app',
-                  isRunning && `fv-taskbar-app--${state}`,
-                  item.windows.length > 1 && 'fv-taskbar-app--several',
-                ].filter(Boolean).join(' ')}
-                title={item.name}
-                data-app={item.appId}
-                onClick={() => handleItemClick(item)}
-                onContextMenu={e => openItemMenu(e, item)}
-                aria-label={item.name}
-                aria-current={item.isFocused ? 'true' : undefined}
-              >
-                <AppIcon icon={item.icon} size={22} className="app" />
-              </button>
-            );
-          })}
-        </div>
+        <ScrollArrows listRef={appsRef}>
+          <div className="apps fv-taskbar-center" ref={appsRef}>
+            {items.map(item => {
+              const state = item.isFocused ? 'focused' : item.isMinimized ? 'minimized' : 'open';
+              const isRunning = item.windows.length > 0;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  className={[
+                    'fv-taskbar-app',
+                    isRunning && `fv-taskbar-app--${state}`,
+                    item.windows.length > 1 && 'fv-taskbar-app--several',
+                  ].filter(Boolean).join(' ')}
+                  title={item.name}
+                  data-app={item.appId}
+                  onClick={() => handleItemClick(item)}
+                  onContextMenu={e => openItemMenu(e, item)}
+                  aria-label={item.name}
+                  aria-current={item.isFocused ? 'true' : undefined}
+                >
+                  <AppIcon icon={item.icon} size={22} className="app" />
+                </button>
+              );
+            })}
+          </div>
+        </ScrollArrows>
 
         {/* RIGHT ZONE: System controls */}
         <div className="fv-taskbar-right">

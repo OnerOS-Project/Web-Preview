@@ -197,6 +197,11 @@
   .draggable-window {
     cursor: default;
   }
+
+  /* A window that always fills the screen cannot be maximized. */
+  #window-frame .window .actions > .action-maximize {
+    display: none !important;
+  }
 }
 
 /* ===== TASKBAR ON PHONES ===== */
@@ -234,11 +239,62 @@
   }
 }
 
-/* An icon that is cut off at the edge of a scrolled bar fades out. */
+/* Arrows lie above the ends of the scrolled apps, which fade out below them. */
+.fv-taskbar-arrow {
+  display: none;
+}
+
 @media (max-width: 768px) {
+  .fv-taskbar-arrow {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 26px;
+    align-self: stretch;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #fff;
+    cursor: pointer;
+  }
+
+  .fv-taskbar-arrow--left { margin-right: -26px; }
+  .fv-taskbar-arrow--right { margin-left: -26px; }
+
+  /* The gap of this dock must not make the list narrower either. */
+  #os-taskbar.macos-theme .fv-taskbar-arrow--left { margin-right: -32px; }
+  #os-taskbar.macos-theme .fv-taskbar-arrow--right { margin-left: -32px; }
+
+  #os-taskbar.win95-theme .fv-taskbar-arrow,
+  #os-taskbar.macos-theme .fv-taskbar-arrow { color: #000; }
+
+  .fv-taskbar-arrow:active { opacity: 0.6; }
+
   #os-taskbar .fv-taskbar-center {
-    padding: 0 8px !important;
-    -webkit-mask-image: linear-gradient(90deg, transparent, #000 8px, #000 calc(100% - 8px), transparent);
-    mask-image: linear-gradient(90deg, transparent, #000 8px, #000 calc(100% - 8px), transparent);
+    --fade-left: 0px;
+    --fade-right: 0px;
+    margin: 0 2px;
+    gap: 0;
+    scroll-padding-inline: 28px;
+    -webkit-mask-image: linear-gradient(90deg, transparent calc(var(--fade-left) * 0.8), #000 var(--fade-left), #000 calc(100% - var(--fade-right)), transparent calc(100% - var(--fade-right) * 0.8));
+    mask-image: linear-gradient(90deg, transparent calc(var(--fade-left) * 0.8), #000 var(--fade-left), #000 calc(100% - var(--fade-right)), transparent calc(100% - var(--fade-right) * 0.8));
+  }
+
+  #os-taskbar .fv-taskbar-arrow--left + .fv-taskbar-center { --fade-left: 30px; }
+  #os-taskbar .fv-taskbar-center:has(+ .fv-taskbar-arrow--right) { --fade-right: 30px; }
+
+  /* Narrower buttons, so that more of them fit; they keep the full height. */
+  #os-taskbar .apps button {
+    width: 38px !important;
+    min-width: 38px !important;
+    margin: 0 !important;
+    padding-right: 0 !important;
+    padding-left: 0 !important;
+  }
+
+  #os-taskbar.macos-theme .apps button {
+    margin: 0 2px !important;
   }
 }
