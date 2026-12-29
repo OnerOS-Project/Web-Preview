@@ -48,6 +48,16 @@ npm run build
 
 Produces an optimized production build in the `build/` folder.
 
+## Test
+
+```bash
+npm test                          # unit tests (Jest), in watch mode
+npx playwright install chromium   # once, for the browser tests
+npm run test:e2e                  # browser tests (Playwright) of a production build
+```
+
+Unit tests lie next to the code as `*.test.ts`. The browser tests in `e2e/` cover windows, themes, login, phones and apps.
+
 ## Tech Stack
 
 - React 18 + React Router v6
