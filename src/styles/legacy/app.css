@@ -242,29 +242,12 @@ body.win95-mode .window .actions .action-minimize {
   font-size: 0;
 }
 
-body.win95-mode .window .actions .action-minimize::after {
-  content: '_';
-  font-size: 11px;
-  position: relative;
-  bottom: 2px;
-}
-
 body.win95-mode .window .actions .action-maximize {
   font-size: 0;
 }
 
-body.win95-mode .window .actions .action-maximize::after {
-  content: '□';
-  font-size: 11px;
-}
-
 body.win95-mode .window .actions .action-close {
   font-size: 0;
-}
-
-body.win95-mode .window .actions .action-close::after {
-  content: '×';
-  font-size: 14px;
 }
 
 /* Windows XP Window Theme */
@@ -329,20 +312,8 @@ body.winxp-mode .window .actions .action-minimize {
   font-size: 0;
 }
 
-body.winxp-mode .window .actions .action-minimize::after {
-  content: '_';
-  font-size: 12px;
-  position: relative;
-  bottom: 3px;
-}
-
 body.winxp-mode .window .actions .action-maximize {
   font-size: 0;
-}
-
-body.winxp-mode .window .actions .action-maximize::after {
-  content: '□';
-  font-size: 13px;
 }
 
 body.winxp-mode .window .actions .action-close {
@@ -789,41 +760,14 @@ body.macos-mode .window .actions .action-close {
   border-color: #e0443e;
 }
 
-body.macos-mode .window .actions .action-close:hover::after {
-  content: '×';
-  font-size: 10px;
-  color: #4d0000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
 body.macos-mode .window .actions .action-minimize {
   background: #ffbd2e;
   border-color: #dea123;
 }
 
-body.macos-mode .window .actions .action-minimize:hover::after {
-  content: '−';
-  font-size: 10px;
-  color: #7f5700;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
 body.macos-mode .window .actions .action-maximize {
   background: #28c840;
   border-color: #1fa634;
-}
-
-body.macos-mode .window .actions .action-maximize:hover::after {
-  content: '+';
-  font-size: 10px;
-  color: #0b5b18;
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
 
 /* macOS Menu Start */

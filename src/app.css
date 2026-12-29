@@ -6,4 +6,5 @@
 @import './styles/responsive.css';
 @import './styles/legacy/app.css';
 @import './styles/shell.css';
+@import './styles/themes/classic.css';
 @import './styles/themes/oneros2026.css';

@@ -232,6 +232,7 @@ const Taskbar: React.FC<TaskbarProps> = props => {
                   item.windows.length > 1 && 'fv-taskbar-app--several',
                 ].filter(Boolean).join(' ')}
                 title={item.name}
+                data-app={item.appId}
                 onClick={() => handleItemClick(item)}
                 onContextMenu={e => openItemMenu(e, item)}
                 aria-label={item.name}
