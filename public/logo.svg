@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="48 52 416 416">
+  <title>OnerOS</title>
+  <g fill="none" stroke="#47b895">
+    <path stroke-width="16" d="M64 122a22 22 0 0 1 22-22h12a22 22 0 0 1 22 22v20a22 22 0 0 1-22 22h-12a22 22 0 0 1-22-22zM150 172v-60M150 140a22 22 0 0 1 44 0v32M222 141h46a23 23 0 1 0-6 16M298 172v-60M298 142a22 22 0 0 1 28-21"/>
+    <rect x="78" y="230" width="160" height="176" rx="58" stroke-width="44"/>
+    <path stroke-width="44" d="M446 230H350a44 44 0 0 0 0 88h40a44 44 0 0 1 0 88H294"/>
+  </g>
+  <path fill="#47b895" d="M118 278h34v34h-34zM164 278h34v34h-34zM118 324h34v34h-34zM164 324h34v34h-34z"/>
+</svg>

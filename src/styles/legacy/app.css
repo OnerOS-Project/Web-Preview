@@ -20,12 +20,49 @@ code {
   animation: loading_anim 2.5s infinite;
 }
 
+/* Three squares; each one is the large one in turn. */
+.os-loader-squares {
+  position: absolute;
+  bottom: calc(12vh + 20px);
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  height: 24px;
+}
+
+.os-loader-squares span {
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  background: #fff;
+  transform: scale(0.5);
+  animation: loading_square 1.2s ease-in-out infinite backwards;
+}
+
+/* The middle one is first: small, large, small. */
+.os-loader-squares span:nth-child(3) { animation-delay: 0.4s; }
+.os-loader-squares span:nth-child(1) { animation-delay: 0.8s; }
+
+@keyframes loading_square {
+  0%, 50%, 100% { transform: scale(0.5); }
+  15%, 33% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .os-loader-squares span { animation: none; }
+  .os-loader-squares span:nth-child(2) { transform: scale(1); }
+}
+
 /* Background */
 #os-background {
-  background-image: url("/public/img/Wallpaper.webp");
+  background-color: var(--wallpaper-color, #181818);
+  background-image: var(--wallpaper-image, none);
   background-position: center;
   background-repeat: no-repeat;
-  background-size: cover;
+  background-size: var(--wallpaper-size, cover);
   height: 100vh;
 }
 
@@ -99,7 +136,7 @@ code {
 }
 
 #clock h3 {
-  font-size: 27px;
+  font-size: 15px;
   margin: 12px;
 }
 
@@ -176,13 +213,10 @@ code {
   position: absolute;
   min-height: 170px;
   min-width: 152px;
-  width: 520px;
   border-radius: 8px;
-  margin: 1rem;
   color: white;
-  font-size: 20px;
+  font-size: 14px;
   font-family: sans-serif;
-  touch-action: none;
   box-sizing: border-box;
   background: var(--bg-secondary, #1e1e1e);
   overflow: hidden;
@@ -244,29 +278,12 @@ body.win95-mode .window .actions .action-minimize {
   font-size: 0;
 }
 
-body.win95-mode .window .actions .action-minimize::after {
-  content: '_';
-  font-size: 11px;
-  position: relative;
-  bottom: 2px;
-}
-
 body.win95-mode .window .actions .action-maximize {
   font-size: 0;
 }
 
-body.win95-mode .window .actions .action-maximize::after {
-  content: '□';
-  font-size: 11px;
-}
-
 body.win95-mode .window .actions .action-close {
   font-size: 0;
-}
-
-body.win95-mode .window .actions .action-close::after {
-  content: '×';
-  font-size: 14px;
 }
 
 /* Windows XP Window Theme */
@@ -331,20 +348,8 @@ body.winxp-mode .window .actions .action-minimize {
   font-size: 0;
 }
 
-body.winxp-mode .window .actions .action-minimize::after {
-  content: '_';
-  font-size: 12px;
-  position: relative;
-  bottom: 3px;
-}
-
 body.winxp-mode .window .actions .action-maximize {
   font-size: 0;
-}
-
-body.winxp-mode .window .actions .action-maximize::after {
-  content: '□';
-  font-size: 13px;
 }
 
 body.winxp-mode .window .actions .action-close {
@@ -365,17 +370,6 @@ body.winxp-mode .window .actions .action-maximize svg {
   color: #000000;
 }
 
-.window.maximized {
-  top: 0;
-  left: 0;
-  width: 100vw !important;
-  height: calc(100vh - 52px) !important;
-  margin: 0;
-}
-
-.window.active {
-  z-index: 100;
-}
 
 .window.active .border-window {
   border-color: var(--color-accent, rgb(25,87,67)) !important;
@@ -458,13 +452,6 @@ body.winxp-mode .window .actions .action-maximize svg {
   .apps #run-bing{
     display: none;
   }
-  .window {
-    width: calc(100vw - 32px);
-    left: 16px !important;
-    top: 16px !important;
-    margin: 0;
-  }
-
   .draggable-window span {
     font-size: 0.9rem;
   }
@@ -809,41 +796,14 @@ body.macos-mode .window .actions .action-close {
   border-color: #e0443e;
 }
 
-body.macos-mode .window .actions .action-close:hover::after {
-  content: '×';
-  font-size: 10px;
-  color: #4d0000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
 body.macos-mode .window .actions .action-minimize {
   background: #ffbd2e;
   border-color: #dea123;
 }
 
-body.macos-mode .window .actions .action-minimize:hover::after {
-  content: '−';
-  font-size: 10px;
-  color: #7f5700;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
 body.macos-mode .window .actions .action-maximize {
   background: #28c840;
   border-color: #1fa634;
-}
-
-body.macos-mode .window .actions .action-maximize:hover::after {
-  content: '+';
-  font-size: 10px;
-  color: #0b5b18;
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
 
 /* macOS Menu Start */
@@ -992,33 +952,6 @@ body.ubuntu-mode .window .actions div {
 
 body.ubuntu-mode .window .actions div svg {
   font-size: 10px;
-}
-
-body.ubuntu-mode .window .actions .action-close {
-  background: linear-gradient(180deg, #f4a99a 0%, #e8766a 100%);
-  border-color: #d5533e;
-}
-
-body.ubuntu-mode .window .actions .action-close svg {
-  color: #ffffff;
-}
-
-body.ubuntu-mode .window .actions .action-minimize {
-  background: linear-gradient(180deg, #f6e5a8 0%, #f3d46d 100%);
-  border-color: #d9b74a;
-}
-
-body.ubuntu-mode .window .actions .action-minimize svg {
-  color: #ffffff;
-}
-
-body.ubuntu-mode .window .actions .action-maximize {
-  background: linear-gradient(180deg, #9ad2a5 0%, #73c282 100%);
-  border-color: #56a065;
-}
-
-body.ubuntu-mode .window .actions .action-maximize svg {
-  color: #ffffff;
 }
 
 /* Ubuntu Menu Start */

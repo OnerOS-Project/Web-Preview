@@ -7,11 +7,12 @@
  */
 
 import type { IconProp } from '@fortawesome/fontawesome-svg-core';
+import type { IconName } from '../../components/Icon/paths';
 import {
   faGear, faPalette, faGlobe, faMagnifyingGlass,
   faCalculator, faMusic, faTerminal, faCode, faRotate,
   faPhone, faScrewdriverWrench, faWindowRestore,
-  faStore, faFilm, faImage, faTv,
+  faStore, faFilm, faImage, faTv, faInfoCircle, faBell, faLock, faKeyboard,
 } from '@fortawesome/free-solid-svg-icons';
 import { faFacebook } from '@fortawesome/free-brands-svg-icons';
 
@@ -32,6 +33,10 @@ const ICON_MAP: Record<string, IconProp> = {
   'fa-film': faFilm,
   'fa-image': faImage,
   'fa-tv': faTv,
+  'fa-info-circle': faInfoCircle,
+  'fa-bell': faBell,
+  'fa-lock': faLock,
+  'fa-keyboard': faKeyboard,
 };
 
 const DEFAULT_ICON: IconProp = faWindowRestore;
@@ -54,4 +59,32 @@ export function resolveAppIconWithFallback(
 ): IconProp {
   if (!iconString) return fallback;
   return ICON_MAP[iconString] || fallback;
+}
+
+/** The same icon strings as line icons of OnerOS DE. */
+const LINE_ICON_MAP: Record<string, IconName> = {
+  'fa-gear': 'settings',
+  'fa-palette': 'palette',
+  'fa-globe': 'web',
+  'fa-facebook': 'users',
+  'fa-magnifying-glass': 'search',
+  'fa-calculator': 'table',
+  'fa-music': 'music',
+  'fa-terminal': 'terminal',
+  'fa-code': 'code',
+  'fa-rotate': 'switch',
+  'fa-phone': 'phone',
+  'fa-screwdriver-wrench': 'tool',
+  'fa-store': 'briefcase',
+  'fa-film': 'video',
+  'fa-image': 'picture',
+  'fa-tv': 'monitor',
+  'fa-info-circle': 'info',
+  'fa-bell': 'bell',
+  'fa-lock': 'lock',
+  'fa-keyboard': 'keyboard',
+};
+
+export function resolveLineIcon(iconString?: string | null): IconName {
+  return (iconString && LINE_ICON_MAP[iconString]) || 'window';
 }

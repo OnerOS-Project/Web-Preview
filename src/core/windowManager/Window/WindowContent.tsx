@@ -3,7 +3,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faExclamationTriangle } from '@fortawesome/free-solid-svg-icons';
 import type { WindowContentProps } from './window.types';
 
-const WindowContent: React.FC<WindowContentProps> = ({ windowData, onFocus }) => {
+const WindowContent: React.FC<WindowContentProps> = ({ windowData, onFocus, onClose }) => {
   const FrameRef = useRef<HTMLIFrameElement | HTMLEmbedElement | null>(null);
   const [hasError, setHasError] = useState(false);
 
@@ -36,7 +36,7 @@ const WindowContent: React.FC<WindowContentProps> = ({ windowData, onFocus }) =>
 
   if (windowData.type === 'internal-component' && windowData.component) {
     return (
-      <div style={{ width: '100%', height: '100%', overflow: 'auto' }}>
+      <div className="window-content">
         <Suspense
           fallback={
             <div style={{
@@ -53,7 +53,7 @@ const WindowContent: React.FC<WindowContentProps> = ({ windowData, onFocus }) =>
             </div>
           }
         >
-          {React.createElement(windowData.component)}
+          {React.createElement(windowData.component, { ...windowData.args, request: windowData.args, onClose })}
         </Suspense>
       </div>
     );

@@ -1,15 +1,17 @@
 # OnerOS - One OS For Your Devices
-### Web Preview v3.1.0
+### Web Preview v4.1.0
 
 A web-based desktop environment with window management, themed apps, and a modular architecture.
 
 ## Features
 
-- **Window Manager** — Open, close, focus, drag, resize, and maximize application windows
+- **Window Manager** — Open, close, focus, drag, resize, snap, and maximize application windows on 4 workspaces
 - **Application Registry** — Centralized app manifests with lazy loading and single-instance support
 - **7 Themes** — Modern, Centered, Win95, WinXP, macOS, Ubuntu, OnerOS 2026 — all apps respond dynamically
 - **Accent Colors** — User-configurable accent that propagates to every internal app
-- **Wallpaper System** — Default wallpaper or solid color background
+- **Wallpaper System** — Pictures of OnerOS DE or a solid color background
+- **OnerOS DE Layout** — Top panel with search and action center, dock, notifications, lock screen (theme OnerOS 2026)
+- **Login and Welcome** — Login screen with an optional demo password, and a welcome window about the preview
 - **System Surfaces** — Taskbar, Start Menu, Clock, App Switcher with context menus
 - **Responsive** — Works on desktop, tablet, and mobile with fixed taskbar on touch devices
 - **Internal Apps** — Settings, Personalization, Tools, DevZone, Linux Mode, MPlayer, WinSync, KDialer
@@ -45,6 +47,16 @@ npm run build
 ```
 
 Produces an optimized production build in the `build/` folder.
+
+## Test
+
+```bash
+npm test                          # unit tests (Jest), in watch mode
+npx playwright install chromium   # once, for the browser tests
+npm run test:e2e                  # browser tests (Playwright) of a production build
+```
+
+Unit tests lie next to the code as `*.test.ts`. The browser tests in `e2e/` cover windows, themes, login, phones and apps.
 
 ## Tech Stack
 

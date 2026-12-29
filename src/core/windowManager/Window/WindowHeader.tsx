@@ -1,43 +1,47 @@
 import React from 'react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faMinus, faXmark, faUpRightFromSquare } from '@fortawesome/free-solid-svg-icons';
-import { faWindowMaximize } from '@fortawesome/free-regular-svg-icons';
+import { Icon } from '../../../components/Icon';
 import type { WindowHeaderProps } from './window.types';
 import { WINDOW_CLASSES } from './window.constants';
 
 const WindowHeader: React.FC<WindowHeaderProps> = ({
   title,
+  isMaximized,
   externalUrl,
   onDoubleClick,
   onMinimize,
   onMaximize,
   onClose,
 }) => {
-  return (
+  const action = (className: string, label: string, run: () => void, icon: React.ReactNode) => (
     <div
-      className={WINDOW_CLASSES.DRAGGABLE}
-      onDoubleClick={onDoubleClick}
+      className={className}
+      onClick={run}
+      onDoubleClick={e => e.stopPropagation()}
+      onKeyDown={e => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          run();
+        }
+      }}
+      role="button"
+      tabIndex={0}
+      title={label}
+      aria-label={label}
     >
+      {icon}
+    </div>
+  );
+
+  return (
+    <div className={WINDOW_CLASSES.DRAGGABLE} onDoubleClick={onDoubleClick}>
       <span>{title}</span>
       <div className={WINDOW_CLASSES.ACTIONS}>
-        {externalUrl && (
-          <div
-            className="window-action-external"
-            onClick={(e) => { e.stopPropagation(); window.open(externalUrl, '_blank'); }}
-            title="Open in browser"
-          >
-            <FontAwesomeIcon icon={faUpRightFromSquare} />
-          </div>
-        )}
-        <div className={WINDOW_CLASSES.ACTION_MINIMIZE} onClick={onMinimize}>
-          <FontAwesomeIcon icon={faMinus} />
-        </div>
-        <div className={WINDOW_CLASSES.ACTION_MAXIMIZE} onClick={onMaximize}>
-          <FontAwesomeIcon icon={faWindowMaximize} />
-        </div>
-        <div className={WINDOW_CLASSES.ACTION_CLOSE} onClick={onClose}>
-          <FontAwesomeIcon icon={faXmark} />
-        </div>
+        {externalUrl && action('window-action-external', 'Open in browser',
+          () => { window.open(externalUrl, '_blank', 'noopener'); }, <Icon name="web" size={15} />)}
+        {action(WINDOW_CLASSES.ACTION_MINIMIZE, 'Minimize', onMinimize, <Icon name="minus" size={16} />)}
+        {action(WINDOW_CLASSES.ACTION_MAXIMIZE, isMaximized ? 'Restore' : 'Maximize', onMaximize,
+          <Icon name={isMaximized ? 'restore' : 'maximize'} size={14} />)}
+        {action(WINDOW_CLASSES.ACTION_CLOSE, 'Close', onClose, <Icon name="close" size={16} />)}
       </div>
     </div>
   );

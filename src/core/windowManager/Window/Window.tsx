@@ -1,355 +1,243 @@
 import React, { useRef, useEffect, useState, useCallback } from 'react';
 import interact from 'interactjs';
-import type { WindowProps, WindowBounds } from './window.types';
+import type { WindowBounds, WindowLayoutMode, WindowProps } from './window.types';
 import { WINDOW_CLASSES, WINDOW_DEFAULTS } from './window.constants';
+import { clampBounds, getSnapBounds, getSnapMode, isMobile } from '../workArea';
 import WindowHeader from './WindowHeader';
 import WindowContent from './WindowContent';
 
-const SNAP_THRESHOLD = 4;
 const SNAP_PREVIEW_DELAY = 150;
 
-function getSnapMode(x: number, y: number, w: number, h: number): string | null {
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
-  const isTop = y <= SNAP_THRESHOLD;
-  const isBottom = y + h >= vh - 52 - SNAP_THRESHOLD;
-  const isLeft = x <= SNAP_THRESHOLD;
-  const isRight = x + w >= vw - SNAP_THRESHOLD;
+/** Text fields use Ctrl+Arrow to move by words. */
+const isEditable = (target: EventTarget | null) =>
+  target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
 
-  if (isLeft && isTop) return 'top-left';
-  if (isRight && isTop) return 'top-right';
-  if (isLeft && isBottom) return 'bottom-left';
-  if (isRight && isBottom) return 'bottom-right';
-  if (isLeft) return 'left';
-  if (isRight) return 'right';
-  return null;
-}
+/** Frames swallow pointer events, which would stop a drag that crosses them. */
+const setFramesInteractive = (interactive: boolean) => {
+  document.querySelectorAll<HTMLElement>('.window iframe, .window embed').forEach(frame => {
+    frame.style.pointerEvents = interactive ? '' : 'none';
+  });
+};
 
-function computeBounds(mode: string): WindowBounds | null {
-  const topBarHeight = document.getElementById('os-topbar') ? 40 : 0;
-  const taskbarHeight = 52;
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
-  const h = vh - topBarHeight - taskbarHeight;
+const Window: React.FC<WindowProps> = props => {
+  const { windowData, rect, isActive, isHidden, onClose, onFocus, onMinimize, onSnap } = props;
+  const { id, layoutMode } = windowData;
+  const windowRef = useRef<HTMLDivElement>(null);
+  const handleRef = useRef<HTMLDivElement>(null);
+  const [isOpening, setIsOpening] = useState(true);
+  const [snapPreview, setSnapPreview] = useState<WindowLayoutMode | null>(null);
 
-  switch (mode) {
-    case 'left':       return { left: 0, top: topBarHeight, width: vw / 2, height: h };
-    case 'right':      return { left: vw / 2, top: topBarHeight, width: vw / 2, height: h };
-    case 'left-quarter':  return { left: 0, top: topBarHeight, width: vw / 2, height: h / 2 };
-    case 'right-quarter': return { left: vw / 2, top: topBarHeight, width: vw / 2, height: h / 2 };
-    case 'maximized':  return { left: 0, top: topBarHeight, width: vw, height: h };
-    case 'top-left':   return { left: 0, top: topBarHeight, width: vw / 2, height: h / 2 };
-    case 'top-right':  return { left: vw / 2, top: topBarHeight, width: vw / 2, height: h / 2 };
-    case 'bottom-left':  return { left: 0, top: topBarHeight + h / 2, width: vw / 2, height: h / 2 };
-    case 'bottom-right': return { left: vw / 2, top: topBarHeight + h / 2, width: vw / 2, height: h / 2 };
-    default: return null;
-  }
-}
+  // The listeners below are bound once; a re-render must not interrupt a drag.
+  const latest = useRef(props);
+  latest.current = props;
 
-const Window: React.FC<WindowProps> = ({ windowData, onClose, onFocus, onMinimize, onSnap }) => {
-  const AppWindowRef = useRef<HTMLDivElement>(null);
-  const draggableRef = useRef<HTMLDivElement>(null);
-  const [transitionClass, setTransitionClass] = useState('window--opening');
-  const [snapPreview, setSnapPreview] = useState<string | null>(null);
-  const snapDelayRef = useRef<NodeJS.Timeout | null>(null);
-  const pendingSnapRef = useRef<string | null>(null);
-
-  const layoutMode = windowData.layoutMode || 'floating';
   const isMaximized = layoutMode === 'maximized';
-  const isSnapped = layoutMode !== 'floating';
 
-  // Opening animation
   useEffect(() => {
-    const timer = setTimeout(() => setTransitionClass(''), 200);
+    const timer = setTimeout(() => setIsOpening(false), 200);
     return () => clearTimeout(timer);
   }, []);
 
-  // Closing animation
+  // Keyboard input follows the active window, unless a field in it has the focus.
   useEffect(() => {
-    if (windowData.isClosing) setTransitionClass('window--closing');
-  }, [windowData.isClosing]);
-
-  // Initial mount focus
-  useEffect(() => {
-    if (AppWindowRef.current) {
-      AppWindowRef.current.focus();
-      AppWindowRef.current.classList.add(WINDOW_CLASSES.ACTIVE);
+    if (isActive && !isHidden && !windowRef.current?.contains(document.activeElement)) {
+      windowRef.current?.focus({ preventScroll: true });
     }
-  }, []);
+  }, [isActive, isHidden]);
 
-  // Apply layout from WindowManager state (layoutMode)
   useEffect(() => {
-    const el = AppWindowRef.current;
-    if (!el) return;
+    const element = windowRef.current;
+    const handle = handleRef.current;
+    if (!element || !handle) return;
 
-    if (layoutMode === 'floating') {
-      // Restore to prevBounds
-      const pb = windowData.prevBounds;
-      if (pb) {
-        el.style.left = `${pb.left}px`;
-        el.style.top = `${pb.top}px`;
-        el.style.width = `${pb.width}px`;
-        el.style.height = `${pb.height}px`;
-      }
-      return;
-    }
+    // During a drag the element is moved directly and React only gets the result.
+    let current: WindowBounds = latest.current.rect;
+    let origin: WindowBounds = current;
+    let snapTarget: WindowLayoutMode | null = null;
+    let previewTimer: ReturnType<typeof setTimeout> | undefined;
 
-    const bounds = computeBounds(layoutMode);
-    if (!bounds) return;
-
-    el.style.left = `${bounds.left}px`;
-    el.style.top = `${bounds.top}px`;
-    el.style.width = `${bounds.width}px`;
-    el.style.height = `${bounds.height}px`;
-  }, [layoutMode, windowData.prevBounds]);
-
-  // interact.js setup — re-bind when isMaximized changes
-  useEffect(() => {
-    const resizableElement = AppWindowRef.current;
-    const draggableElement = draggableRef.current;
-
-    const handleResizeStart = () => {
-      if (isMaximized) return;
-      document.querySelectorAll<HTMLElement>('.window iframe, .window embed').forEach(f => f.style.pointerEvents = 'none');
-      window_handleActive();
+    const show = (bounds: WindowBounds) => {
+      current = bounds;
+      element.style.left = `${bounds.left}px`;
+      element.style.top = `${bounds.top}px`;
+      element.style.width = `${bounds.width}px`;
+      element.style.height = `${bounds.height}px`;
     };
 
-    const handleResizeMove = (event: any) => {
-      if (isMaximized) return;
-      const t = event.target;
-      const x = (parseFloat(t.style.left) || 0) + event.deltaRect.left;
-      const y = (parseFloat(t.style.top) || 0) + event.deltaRect.top;
-
-      const minW = windowData.minSize?.width || WINDOW_DEFAULTS.MIN_WIDTH;
-      const minH = windowData.minSize?.height || WINDOW_DEFAULTS.MIN_HEIGHT;
-      const maxW = windowData.maxSize?.width || window.innerWidth;
-      const maxH = windowData.maxSize?.height || window.innerHeight;
-
-      const w = Math.max(minW, Math.min(maxW, event.rect.width, window.innerWidth - x));
-      const h = Math.max(minH, Math.min(maxH, event.rect.height, window.innerHeight - y));
-
-      t.style.width = `${w}px`;
-      t.style.height = `${h}px`;
-      t.style.left = `${Math.max(x, 0)}px`;
-      t.style.top = `${Math.max(y, 0)}px`;
+    const start = () => {
+      current = latest.current.rect;
+      element.dataset.interacting = 'true';
+      setFramesInteractive(false);
+      latest.current.onFocus(id);
     };
 
-    const handleResizeEnd = () => {
-      document.querySelectorAll<HTMLElement>('.window iframe, .window embed').forEach(f => f.style.pointerEvents = 'auto');
+    const finish = () => {
+      delete element.dataset.interacting;
+      setFramesInteractive(true);
     };
 
-    const dragMoveListener = (event: any) => {
-      const target = event.target.closest('.window');
-      let x = (parseFloat(target.style.left) || 0) + event.dx;
-      let y = (parseFloat(target.style.top) || 0) + event.dy;
+    const setTarget = (target: WindowLayoutMode | null) => {
+      if (target === snapTarget) return;
+      snapTarget = target;
+      clearTimeout(previewTimer);
+      if (target) previewTimer = setTimeout(() => setSnapPreview(target), SNAP_PREVIEW_DELAY);
+      else setSnapPreview(null);
+    };
 
-      const taskbarHeight = 52;
-      const margin = WINDOW_DEFAULTS.VIEWPORT_MARGIN;
-      x = Math.min(Math.max(x, -target.offsetWidth + margin), window.innerWidth - margin);
-      y = Math.min(Math.max(y, 0), window.innerHeight - taskbarHeight);
+    const resizable = interact(element)
+      .resizable({ edges: { left: true, right: true, bottom: true }, ignoreFrom: '.draggable-window' })
+      .on('resizestart', start)
+      .on('resizemove', event => {
+        const { windowData: win, workArea: area } = latest.current;
+        const minW = win.minSize?.width || WINDOW_DEFAULTS.MIN_WIDTH;
+        const minH = win.minSize?.height || WINDOW_DEFAULTS.MIN_HEIGHT;
+        const right = current.left + current.width;
+        const limit = (value: number, min: number, max: number) => Math.max(Math.min(min, max), Math.min(max, value));
 
-      target.style.left = `${x}px`;
-      target.style.top = `${y}px`;
-
-      // Delayed snap preview — only when auto-snap is enabled and not on touch devices
-      const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
-      const snapEnabled = localStorage.getItem('os_snap_enabled') !== 'false' && !isTouchDevice;
-      if (!snapEnabled) {
-        setSnapPreview(null);
-        return;
-      }
-      const snapMode = getSnapMode(x, y, target.offsetWidth, target.offsetHeight);
-      if (snapMode !== pendingSnapRef.current) {
-        pendingSnapRef.current = snapMode;
-        if (snapDelayRef.current) clearTimeout(snapDelayRef.current);
-        if (snapMode) {
-          snapDelayRef.current = setTimeout(() => {
-            setSnapPreview(snapMode);
-          }, SNAP_PREVIEW_DELAY);
+        const height = limit(event.rect.height, minH, Math.min(win.maxSize?.height ?? Infinity, area.top + area.height - current.top));
+        if (event.edges.left) {
+          // The right edge stays where it is, also when the least width is reached.
+          const width = limit(right - event.clientX, minW, Math.min(win.maxSize?.width ?? Infinity, right));
+          show({ ...current, left: right - width, width, height });
         } else {
-          setSnapPreview(null);
+          const width = limit(event.rect.width, minW, Math.min(win.maxSize?.width ?? Infinity, window.innerWidth - current.left));
+          show({ ...current, width, height });
         }
-      }
+      })
+      .on('resizeend', () => {
+        finish();
+        latest.current.onPlace(id, current);
+      });
+
+    const draggable = interact(handle)
+      .draggable({ ignoreFrom: '.actions' })
+      .on('dragstart', event => {
+        const { windowData: win, rect: from, workArea: area } = latest.current;
+        start();
+        if (win.layoutMode !== 'floating') {
+          // Back to the floating size, with the same part of the title bar under the pointer.
+          const share = (event.clientX0 - from.left) / from.width;
+          show(clampBounds({ ...win.bounds, left: event.clientX0 - share * win.bounds.width, top: from.top }, area));
+          latest.current.onPlace(id, current);
+        }
+        origin = current;
+      })
+      .on('dragmove', event => {
+        const { workArea: area } = latest.current;
+        // Counted from where the drag began: a window that was held back at an edge
+        // meets the pointer again at the same part of its title bar.
+        show(clampBounds({
+          ...origin,
+          left: origin.left + event.clientX - event.clientX0,
+          top: origin.top + event.clientY - event.clientY0,
+        }, area));
+        const canSnap = event.pointerType !== 'touch' && localStorage.getItem('os_snap_enabled') !== 'false';
+        setTarget(canSnap ? getSnapMode(event.clientX, event.clientY, area) : null);
+      })
+      .on('dragend', () => {
+        const target = snapTarget;
+        setTarget(null);
+        finish();
+        latest.current.onPlace(id, current);
+        if (target) latest.current.onSnap(id, target);
+      });
+
+    // On phones windows fill the screen.
+    const updateEnabled = () => {
+      const enabled = !isMobile();
+      draggable.draggable({ enabled });
+      resizable.resizable({ enabled: enabled && latest.current.windowData.layoutMode !== 'maximized' });
     };
-
-    if (resizableElement && draggableElement) {
-      interact(resizableElement)
-        .resizable({ edges: { left: true, right: true, bottom: true }, inertia: true })
-        .on('resizestart', handleResizeStart)
-        .on('resizemove', handleResizeMove)
-        .on('resizeend', handleResizeEnd);
-
-      interact(draggableElement)
-        .draggable({ inertia: true, autoScroll: true, listeners: { move: dragMoveListener } })
-        .on('dragstart', (event) => {
-          document.querySelectorAll<HTMLElement>('.window iframe, .window embed').forEach(f => f.style.pointerEvents = 'none');
-
-          // If maximized, restore to floating with window following cursor
-          if (isMaximized && onSnap) {
-            const target = event.target.closest('.window');
-            if (target) {
-              const w = parseFloat(target.style.width) || windowData.size.width;
-              const h = parseFloat(target.style.height) || windowData.size.height;
-              // Position window so title bar is under cursor
-              const cursorX = event.clientX || event.pageX || 0;
-              const cursorY = event.clientY || event.pageY || 0;
-              const headerHeight = 36;
-              const left = cursorX - w / 2;
-              const top = cursorY - headerHeight;
-              target.style.width = `${w}px`;
-              target.style.height = `${h}px`;
-              target.style.left = `${Math.max(0, Math.min(left, window.innerWidth - w))}px`;
-              target.style.top = `${Math.max(0, Math.min(top, window.innerHeight - h))}px`;
-            }
-            onSnap(windowData.id, 'floating');
-          }
-        })
-        .on('dragend', () => {
-          document.querySelectorAll<HTMLElement>('.window iframe, .window embed').forEach(f => f.style.pointerEvents = 'auto');
-          if (snapPreview && onSnap) onSnap(windowData.id, snapPreview as any);
-          setSnapPreview(null);
-        });
-    }
+    updateEnabled();
+    element.addEventListener('pointerdown', updateEnabled, true);
 
     return () => {
-      if (resizableElement) interact(resizableElement).unset();
-      if (draggableElement) interact(draggableElement).unset();
-      if (snapDelayRef.current) clearTimeout(snapDelayRef.current);
+      element.removeEventListener('pointerdown', updateEnabled, true);
+      clearTimeout(previewTimer);
+      if (element.dataset.interacting) finish();
+      resizable.unset();
+      draggable.unset();
     };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isMaximized, snapPreview]);
+  }, [id]);
 
-  const window_exit = useCallback(() => {
-    onClose(windowData.id);
-  }, [onClose, windowData.id]);
-
-  const window_maximize = useCallback(() => {
-    if (onSnap) onSnap(windowData.id, isMaximized ? 'floating' : 'maximized');
-  }, [onSnap, windowData.id, isMaximized]);
-
-  const window_handleActive = useCallback(() => {
-    document.querySelectorAll('.window').forEach(w => w.classList.remove(WINDOW_CLASSES.ACTIVE));
-    AppWindowRef.current?.classList.add(WINDOW_CLASSES.ACTIVE);
-    onFocus(windowData.id);
-  }, [onFocus, windowData.id]);
+  const activate = useCallback(() => onFocus(id), [onFocus, id]);
+  const close = useCallback(() => onClose(id), [onClose, id]);
+  const toggleMaximize = useCallback(
+    () => onSnap(id, isMaximized ? 'floating' : 'maximized'),
+    [onSnap, id, isMaximized]
+  );
 
   // Ctrl+Arrow keys for window snapping
   // Left/Right: snap left half / right half (toggle to floating)
-  // Up: floating→left→maximized cycle, or restore from maximized
-  // Down: floating→left-half→left-quarter→minimize cycle
-  const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
-    if (!e.ctrlKey) return;
-    if (!onSnap) return;
-    const id = windowData.id;
+  // Up: maximize, or restore from maximized
+  // Down: left half -> left quarter -> minimize, maximized -> floating -> minimize
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (!e.ctrlKey || e.altKey || isEditable(e.target)) return;
 
     switch (e.key) {
       case 'ArrowLeft':
-        e.preventDefault();
-        if (layoutMode === 'left') onSnap(id, 'floating');
-        else if (layoutMode === 'left-quarter') onSnap(id, 'left');
-        else onSnap(id, 'left');
+        onSnap(id, layoutMode === 'left' ? 'floating' : 'left');
         break;
       case 'ArrowRight':
-        e.preventDefault();
-        if (layoutMode === 'right') onSnap(id, 'floating');
-        else if (layoutMode === 'right-quarter') onSnap(id, 'right');
-        else onSnap(id, 'right');
+        onSnap(id, layoutMode === 'right' ? 'floating' : 'right');
         break;
       case 'ArrowUp':
-        e.preventDefault();
-        if (isMaximized) onSnap(id, 'floating');
-        else onSnap(id, 'maximized');
+        toggleMaximize();
         break;
       case 'ArrowDown':
-        e.preventDefault();
         if (layoutMode === 'left') onSnap(id, 'left-quarter');
         else if (layoutMode === 'right') onSnap(id, 'right-quarter');
-        else if (layoutMode === 'left-quarter' || layoutMode === 'right-quarter') onMinimize(id);
         else if (isMaximized) onSnap(id, 'floating');
         else onMinimize(id);
         break;
+      default:
+        return;
     }
-  }, [onSnap, onMinimize, windowData.id, layoutMode, isMaximized]);
+    e.preventDefault();
+  };
 
-  const isActive = windowData.isFocused === true;
-  const isMinimized = windowData.isMinimized === true;
-
-  const snapPreviewBounds = snapPreview ? computeBounds(snapPreview) : null;
-
-  // Compute initial position accounting for TopBar
-  const topBarHeight = document.getElementById('os-topbar') ? 40 : 0;
-  const initialTop = Math.max(topBarHeight + 10, WINDOW_DEFAULTS.INITIAL_Y);
+  const preview = snapPreview && getSnapBounds(snapPreview, props.workArea);
+  const classes = [
+    WINDOW_CLASSES.WINDOW,
+    isActive && WINDOW_CLASSES.ACTIVE,
+    isMaximized && WINDOW_CLASSES.MAXIMIZED,
+    layoutMode !== 'floating' && 'window--snapped',
+    isOpening && 'window--opening',
+    windowData.isClosing && 'window--closing',
+  ].filter(Boolean).join(' ');
 
   return (
     <>
-      {snapPreviewBounds && (
-        <div
-          className="window-snap-preview"
-          style={{
-            position: 'absolute',
-            left: snapPreviewBounds.left,
-            top: snapPreviewBounds.top,
-            width: snapPreviewBounds.width,
-            height: snapPreviewBounds.height,
-            background: 'var(--color-accent-subtle, rgba(71, 184, 149, 0.12))',
-            border: '2px solid var(--color-accent, #47b895)',
-            borderRadius: '8px',
-            zIndex: 700,
-            pointerEvents: 'none',
-            transition: 'all 150ms ease',
-          }}
-        />
-      )}
+      {preview && <div className="window-snap-preview" style={{ ...preview, zIndex: windowData.zIndex }} />}
 
       <div
-        id={windowData.id}
-        className={`${WINDOW_CLASSES.WINDOW} ${isMaximized ? WINDOW_CLASSES.MAXIMIZED : ''} ${isSnapped ? 'window--snapped' : ''} ${transitionClass}`}
-        ref={AppWindowRef}
-        style={{
-          position: 'absolute',
-          left: WINDOW_DEFAULTS.INITIAL_X,
-          top: initialTop,
-          width: windowData.size.width,
-          height: windowData.size.height,
-          display: isMinimized ? 'none' : undefined,
-          transition: transitionClass ? undefined : 'left 200ms ease, top 200ms ease, width 200ms ease, height 200ms ease',
-        }}
-        onClick={window_handleActive}
-        onFocus={window_handleActive}
+        id={id}
+        className={classes}
+        ref={windowRef}
+        style={{ ...rect, zIndex: windowData.zIndex, display: isHidden ? 'none' : undefined }}
+        onPointerDownCapture={isActive ? undefined : activate}
         onKeyDown={handleKeyDown}
-        tabIndex={0}
+        tabIndex={-1}
+        role="dialog"
+        aria-label={windowData.title}
       >
         <div className={WINDOW_CLASSES.BORDER}>
-          <div ref={draggableRef} style={{ position: 'relative', zIndex: 2 }}>
+          <div className="window-glass" aria-hidden="true" />
+          <div ref={handleRef} style={{ position: 'relative', zIndex: 2, touchAction: 'none' }}>
             <WindowHeader
               title={windowData.title}
+              icon={windowData.icon}
+              isMaximized={isMaximized}
               externalUrl={windowData.externalUrl}
-              onDoubleClick={window_maximize}
-              onMinimize={() => onMinimize(windowData.id)}
-              onMaximize={window_maximize}
-              onClose={window_exit}
+              onDoubleClick={toggleMaximize}
+              onMinimize={() => onMinimize(id)}
+              onMaximize={toggleMaximize}
+              onClose={close}
             />
           </div>
-          <WindowContent
-            windowData={windowData}
-            onFocus={window_handleActive}
-          />
-          {!isActive && (
-            <div
-              className="window-click-blocker"
-              onClick={window_handleActive}
-              onMouseDown={(e) => { e.preventDefault(); window_handleActive(); }}
-              style={{
-                position: 'absolute',
-                top: 0,
-                left: 0,
-                right: 0,
-                bottom: 0,
-                zIndex: 1,
-                cursor: 'default',
-              }}
-            />
-          )}
+          <WindowContent windowData={windowData} onFocus={activate} onClose={close} />
+          {/* A frame does not report clicks, so it is covered until the window is active. */}
+          {!isActive && windowData.type !== 'internal-component' && <div className="window-click-blocker" />}
         </div>
       </div>
     </>

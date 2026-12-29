@@ -1,190 +1,212 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StartMenu } from '../StartMenu';
 import { Clock } from '../Clock';
 import { AppSwitcher } from '../AppSwitcher';
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faExpand, faPlus, faXmark, faArrowsLeftRight, faWindowMaximize } from "@fortawesome/free-solid-svg-icons";
-import { library } from '@fortawesome/fontawesome-svg-core';
-import { fas } from '@fortawesome/free-solid-svg-icons';
-import { fab } from '@fortawesome/free-brands-svg-icons';
 import type { ScreenEdge } from '../../layout';
-import type { WindowData, WindowLayoutMode } from '../../../windowManager/Window/window.types';
-import { restoreAppearance, setTheme, cycleTheme } from '../../appearance';
+import type { WindowManagerContextValue } from '../../../windowManager/windowManager.types';
+import { WORKSPACE_COUNT } from '../../../windowManager/WindowManager';
+import { DOCK_GAP, dockHeight, getWindowRect } from '../../../windowManager/workArea';
+import { useTheme } from '../../appearance';
 import { getApp } from '../../../apps';
-import { resolveAppIcon } from '../../../apps/iconResolver';
-import { loadPinnedApps } from '../../preferences/taskbarPreferences';
+import { AppIcon, Icon } from '../../../../components/Icon';
+import { ContextMenu } from '../../../../components/ContextMenu';
+import type { ContextMenuEntry } from '../../../../components/ContextMenu';
+import { pinApp, unpinApp, usePinnedApps } from '../../preferences/taskbarPreferences';
+import { usePreferences } from '../../preferences/desktopPreferences';
+import { useBarHiding } from '../../useBarHiding';
+import { deriveTaskbarItems, getNextWindow } from './taskbarState';
+import type { TaskbarItem } from './taskbarState';
+import ScrollArrows from './ScrollArrows';
 import NotificationBell from '../Notifications/NotificationBell';
 
-library.add(fab, fas);
-
-export interface TaskbarProps {
-  windows: WindowData[];
-  focusedWindowId?: string | null;
-  openWindow: (appId: string) => void;
-  closeWindow: (id: string) => void;
-  focusWindow: (id: string) => void;
-  minimizeWindow?: (id: string) => void;
-  restoreWindow?: (id: string) => void;
-  updateWindow: (id: string, updates: any) => void;
-  snapWindow?: (id: string, mode: WindowLayoutMode) => void;
-  toggleMaximize?: (id: string) => void;
+export interface TaskbarProps extends WindowManagerContextValue {
   position?: ScreenEdge;
+  /** OnerOS 2026: this is the dock, and the panel above has the clock. */
   showTopBar?: boolean;
 }
 
-const Taskbar: React.FC<TaskbarProps> = ({
-  windows,
-  focusedWindowId,
-  openWindow,
-  closeWindow,
-  focusWindow,
-  minimizeWindow,
-  restoreWindow,
-  updateWindow,
-  snapWindow,
-  toggleMaximize,
-  position = 'bottom',
-  showTopBar = false,
-}) => {
+const Taskbar: React.FC<TaskbarProps> = props => {
+  const {
+    windows, focusedWindowId, workspace, workArea, openWindow, closeWindow, focusWindow, minimizeWindow,
+    snapWindow, toggleMaximize, centerWindow, moveToWorkspace, toggleDesktop,
+    position = 'bottom', showTopBar = false,
+  } = props;
+  const theme = useTheme();
+  const prefs = usePreferences();
+  const pinnedApps = usePinnedApps();
   const [isStartMenuOpen, setIsStartMenuOpen] = useState(false);
   const [isAppSwitcherOpen, setIsAppSwitcherOpen] = useState(false);
-  const [isCentered, setIsCentered] = useState(false);
   const [hiddenByReload, setHiddenByReload] = useState(false);
-  const [, setThemeMode] = useState(0);
-  const [pinnedApps, setPinnedApps] = useState<string[]>([]);
-  const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number; appId: string; windowId?: string } | null>(null);
-  const [isTaskbarHidden, setIsTaskbarHidden] = useState(false);
-  const [isTaskbarHovering, setIsTaskbarHovering] = useState(false);
-  const hideTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const ctxMenuRef = useRef<HTMLDivElement>(null);
-  const menuButtonRef = React.useRef<HTMLDivElement>(null);
+  const [menu, setMenu] = useState<{ x: number; y: number; item: TaskbarItem } | null>(null);
+  const appsRef = useRef<HTMLDivElement>(null);
+  const menuButtonRef = useRef<HTMLDivElement>(null);
+
+  const items = useMemo(
+    () => deriveTaskbarItems(windows, pinnedApps, focusedWindowId, showTopBar),
+    [windows, pinnedApps, focusedWindowId, showTopBar]
+  );
+
+  const isCovered = useMemo(() => {
+    const dockTop = window.innerHeight - dockHeight() - DOCK_GAP;
+    return windows.some(w => {
+      if (w.isMinimized || w.isClosing || w.workspace !== workspace) return false;
+      const rect = getWindowRect(w, workArea);
+      return rect.top + rect.height > dockTop;
+    });
+  }, [windows, workspace, workArea]);
+
+  const { isHidden, hoverProps } = useBarHiding(
+    showTopBar && prefs.dockHiding === 'overlap',
+    isCovered,
+    isStartMenuOpen || isAppSwitcherOpen || menu !== null
+  );
 
   useEffect(() => {
-    const restoredThemeId = restoreAppearance();
-    setThemeMode(restoredThemeId);
-    if (restoredThemeId === 1) setIsCentered(true);
-    setPinnedApps(loadPinnedApps());
-  }, []);
-
-  useEffect(() => {
-    const handleOsReload = () => {
+    const handleReload = () => {
       setIsStartMenuOpen(false);
       setIsAppSwitcherOpen(false);
-      setIsCentered(false);
-      setHiddenByReload(false);
+      setHiddenByReload(true);
     };
-    window.addEventListener('os:reload_complete', handleOsReload);
-    return () => window.removeEventListener('os:reload_complete', handleOsReload);
-  }, []);
-
-  useEffect(() => {
-    const handleOsReloading = () => setHiddenByReload(true);
-    window.addEventListener('os:reload', handleOsReloading);
-    return () => window.removeEventListener('os:reload', handleOsReloading);
-  }, []);
-
-  useEffect(() => {
-    const handleOsOpenMenu = () => {
-      setIsStartMenuOpen(true);
-      try { menuButtonRef.current?.focus(); } catch (e) {}
-    };
-    window.addEventListener('os:open_menu', handleOsOpenMenu);
-    return () => window.removeEventListener('os:open_menu', handleOsOpenMenu);
-  }, []);
-
-  // Close context menu on outside click
-  useEffect(() => {
-    if (!ctxMenu) return;
-    const handler = (e: MouseEvent) => {
-      if (ctxMenuRef.current && !ctxMenuRef.current.contains(e.target as Node)) {
-        setCtxMenu(null);
-      }
-    };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, [ctxMenu]);
-
-  // Taskbar auto-hide when maximized windows cover bottom (OnerOS 2026 only)
-  useEffect(() => {
-    if (!showTopBar) return; // Only for OnerOS 2026
-
-    const checkCoverage = () => {
-      if (isTaskbarHovering || isStartMenuOpen || isAppSwitcherOpen || ctxMenu) return;
-      const wins = document.querySelectorAll('.window.maximized');
-      setIsTaskbarHidden(wins.length > 0);
-    };
-
-    const interval = setInterval(checkCoverage, 500);
-    return () => clearInterval(interval);
-  }, [showTopBar, isTaskbarHovering, isStartMenuOpen, isAppSwitcherOpen, ctxMenu]);
-
-  // Cleanup hideTimeoutRef on unmount
-  useEffect(() => {
+    const handleReloadComplete = () => setHiddenByReload(false);
+    const handleOpenMenu = () => setIsStartMenuOpen(true);
+    window.addEventListener('os:reload', handleReload);
+    window.addEventListener('os:reload_complete', handleReloadComplete);
+    window.addEventListener('os:open_menu', handleOpenMenu);
     return () => {
-      if (hideTimeoutRef.current) clearTimeout(hideTimeoutRef.current);
+      window.removeEventListener('os:reload', handleReload);
+      window.removeEventListener('os:reload_complete', handleReloadComplete);
+      window.removeEventListener('os:open_menu', handleOpenMenu);
     };
   }, []);
 
-  const handleTaskbarMouseEnter = () => {
-    setIsTaskbarHovering(true);
-    if (hideTimeoutRef.current) clearTimeout(hideTimeoutRef.current);
+  // Ctrl+Alt+Space start menu, Ctrl+Alt+Tab or W switcher, Ctrl+Alt+D desktop.
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // AltGr is Ctrl+Alt on many keyboards and types letters.
+      if (!e.ctrlKey || !e.altKey || e.getModifierState('AltGraph')) return;
+      if (e.code === 'Space') setIsStartMenuOpen(open => !open);
+      else if (e.code === 'KeyW' || e.code === 'Tab') setIsAppSwitcherOpen(open => !open);
+      else if (e.code === 'KeyD') toggleDesktop();
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [toggleDesktop]);
+
+  // On narrow screens the dock scrolls; keep the active app in view.
+  useEffect(() => {
+    appsRef.current?.querySelector('.fv-taskbar-app--focused')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [focusedWindowId]);
+
+  const closeMenu = useCallback(() => setMenu(null), []);
+  const closeStartMenu = useCallback(() => setIsStartMenuOpen(false), []);
+  const closeAppSwitcher = useCallback(() => setIsAppSwitcherOpen(false), []);
+  const toggleStartMenu = () => setIsStartMenuOpen(open => !open);
+
+  const handleItemClick = (item: TaskbarItem) => {
+    const next = getNextWindow(item, focusedWindowId);
+    if (!next) openWindow(item.appId);
+    else if (next.id === focusedWindowId && !next.isMinimized) minimizeWindow(next.id);
+    else focusWindow(next.id);
   };
 
-  const handleTaskbarMouseLeave = () => {
-    setIsTaskbarHovering(false);
-    hideTimeoutRef.current = setTimeout(() => {
-      if (showTopBar) {
-        const wins = document.querySelectorAll('.window.maximized');
-        setIsTaskbarHidden(wins.length > 0);
-      }
-    }, 300);
+  const getMenuEntries = (item: TaskbarItem): ContextMenuEntry[] => {
+    const app = getApp(item.appId);
+    const target = item.windows.find(w => w.id === focusedWindowId) ?? getNextWindow(item, null);
+    const isPinned = pinnedApps.includes(item.appId);
+    return [
+      ...(item.windows.length > 1
+        ? [...item.windows.map((w, i): ContextMenuEntry => ({
+            label: `${w.title} (${i + 1})`, icon: 'window', onSelect: () => focusWindow(w.id),
+          })), 'separator' as const]
+        : []),
+      app && (!target || !app.singleInstance) && {
+        label: target ? 'Open new instance' : 'Open', icon: 'plus', onSelect: () => openWindow(item.appId),
+      },
+      app && (isPinned
+        ? { label: 'Unpin', icon: 'pin', onSelect: () => unpinApp(item.appId) }
+        : { label: 'Pin', icon: 'pin', onSelect: () => pinApp(item.appId) }),
+      ...(target ? [
+        'separator' as const,
+        { label: 'Snap Left', icon: 'left' as const, onSelect: () => snapWindow(target.id, 'left') },
+        { label: 'Snap Right', icon: 'right' as const, onSelect: () => snapWindow(target.id, 'right') },
+        {
+          label: target.layoutMode === 'maximized' ? 'Restore Window' : 'Maximize Window',
+          icon: target.layoutMode === 'maximized' ? 'restore' as const : 'maximize' as const,
+          onSelect: () => toggleMaximize(target.id),
+        },
+        target.isMinimized
+          ? { label: 'Show Window', icon: 'up' as const, onSelect: () => focusWindow(target.id) }
+          : { label: 'Minimize Window', icon: 'minus' as const, onSelect: () => minimizeWindow(target.id) },
+      ] : []),
+      ...(target && showTopBar ? [
+        'separator' as const,
+        ...Array.from({ length: WORKSPACE_COUNT }, (_, i) => i + 1)
+          .filter(n => n !== target.workspace)
+          .map((n): ContextMenuEntry => ({
+            label: `Move to workspace ${n}`, icon: 'windows', onSelect: () => moveToWorkspace(target.id, n),
+          })),
+      ] : []),
+      ...(target ? [
+        'separator' as const,
+        {
+          label: item.windows.length > 1 ? 'Close all windows' : 'Close app',
+          icon: 'close' as const,
+          danger: true,
+          onSelect: () => item.windows.forEach(w => closeWindow(w.id)),
+        },
+      ] : []),
+    ];
   };
 
-  const handleMenuClick = () => setIsStartMenuOpen(prev => !prev);
-  const toggleAppSwitcher = () => setIsAppSwitcherOpen(prev => !prev);
-
-  const toggleTaskbarAlignment = () => {
-    setThemeMode(prev => {
-      const nextMode = cycleTheme(prev);
-      setTheme(nextMode);
-      setIsCentered(nextMode === 1);
-      return nextMode;
-    });
+  const openItemMenu = (e: React.MouseEvent, item: TaskbarItem) => {
+    e.preventDefault();
+    const rect = e.currentTarget.getBoundingClientRect();
+    setMenu({ x: rect.left, y: rect.top - DOCK_GAP, item });
   };
 
   return (
     <>
       {isAppSwitcherOpen && (
         <AppSwitcher
-          isOpen={isAppSwitcherOpen}
           windows={windows}
           focusedWindowId={focusedWindowId}
           focusWindow={focusWindow}
           closeWindow={closeWindow}
-          onClose={() => setIsAppSwitcherOpen(false)}
+          toggleMaximize={toggleMaximize}
+          centerWindow={centerWindow}
+          onClose={closeAppSwitcher}
         />
       )}
+
+      {isHidden && <div className="de-edge de-edge--bottom" aria-hidden="true" {...hoverProps} />}
+
       <div
         id="os-taskbar"
-        className={`fv-taskbar ${isCentered ? "fv-taskbar--centered" : ""} ${isTaskbarHidden && !showTopBar ? "fv-taskbar--hidden" : ""}`}
+        className={`fv-taskbar ${theme.taskbarClass} ${isHidden ? 'fv-taskbar--hidden' : ''}`}
         style={{ display: hiddenByReload ? 'none' : undefined }}
         data-position={position}
         role="toolbar"
-        aria-label="Taskbar"
-        onMouseEnter={handleTaskbarMouseEnter}
-        onMouseLeave={handleTaskbarMouseLeave}
+        aria-label={showTopBar ? 'Dock' : 'Taskbar'}
+        {...hoverProps}
       >
         {/* LEFT ZONE: System launcher */}
         <div className="fv-taskbar-left">
           <div
             className="menu fv-taskbar-menu"
             ref={menuButtonRef}
-            onClick={handleMenuClick}
-            onMouseDown={(e) => e.stopPropagation()}
-            data-menu-button
+            onClick={toggleStartMenu}
+            onKeyDown={e => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                toggleStartMenu();
+              }
+            }}
             role="button"
             aria-label="Open Start Menu"
             aria-expanded={isStartMenuOpen}
+            title="Start Menu"
             tabIndex={0}
           >
             <div className="fv-taskbar-menu-icon">
@@ -197,181 +219,67 @@ const Taskbar: React.FC<TaskbarProps> = ({
         </div>
 
         {/* CENTER ZONE: Applications */}
-        <div className="apps fv-taskbar-center">
-          {/* App Switcher button */}
-          <button
-            className="fv-taskbar-app"
-            onClick={toggleAppSwitcher}
-            aria-label="Open App Switcher"
-          >
-            <FontAwesomeIcon icon={faExpand} className="app" />
-          </button>
-
-          {/* All taskbar items: pinned (idle) + all window instances, max 20 */}
-          {(() => {
-            const items: React.ReactNode[] = [];
-            const MAX_TASKBAR_ITEMS = 20;
-
-            // 1. Pinned apps with no open windows → idle buttons
-            for (const appId of pinnedApps) {
-              if (items.length >= MAX_TASKBAR_ITEMS) break;
-              const appWins = windows.filter(w => (w.appId || w.id) === appId && !w.isClosing);
-              if (appWins.length === 0) {
-                const app = getApp(appId);
-                const iconDef = resolveAppIcon(app?.icon);
-                items.push(
-                  <button
-                    key={`pinned-${appId}`}
-                    className="fv-taskbar-app"
-                    onClick={() => openWindow(appId)}
-                  onContextMenu={(e) => {
-                    e.preventDefault();
-                    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-                    setCtxMenu({ x: rect.left, y: rect.top - 10, appId });
-                  }}
-                  aria-label={app?.name || appId}
-                >
-                  <FontAwesomeIcon icon={iconDef} className="app" />
-                </button>
-                );
-              }
-            }
-
-            // 2. Every open window instance (pinned or not)
-            for (const win of windows.filter(w => !w.isClosing)) {
-              if (items.length >= MAX_TASKBAR_ITEMS) break;
-              const appId = win.appId || win.id;
-              const app = getApp(appId);
-              const iconDef = resolveAppIcon(win.icon || app?.icon);
-              const isFocused = win.id === focusedWindowId;
-              const isMinimized = !!win.isMinimized;
-              const appName = win.title || app?.name || appId;
-
-              let indicatorClass = '';
-              if (isFocused) indicatorClass = 'fv-taskbar-app--focused';
-              else if (isMinimized) indicatorClass = 'fv-taskbar-app--minimized';
-              else indicatorClass = 'fv-taskbar-app--open';
-
-              items.push(
+        <ScrollArrows listRef={appsRef}>
+          <div className="apps fv-taskbar-center" ref={appsRef}>
+            {items.map(item => {
+              const state = item.isFocused ? 'focused' : item.isMinimized ? 'minimized' : 'open';
+              const isRunning = item.windows.length > 0;
+              return (
                 <button
-                  key={win.id}
-                  className={`fv-taskbar-app ${indicatorClass}`}
-                  title={appName}
-                  onClick={() => {
-                    if (isMinimized && restoreWindow) {
-                      restoreWindow(win.id);
-                      focusWindow(win.id);
-                    } else if (isFocused && minimizeWindow) {
-                      minimizeWindow(win.id);
-                    } else {
-                      focusWindow(win.id);
-                    }
-                  }}
-                  onContextMenu={(e) => {
-                    e.preventDefault();
-                    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-                    setCtxMenu({ x: rect.left, y: rect.top - 10, appId, windowId: win.id });
-                  }}
-                  aria-label={appName}
-                  aria-current={isFocused ? 'true' : undefined}
+                  key={item.key}
+                  type="button"
+                  className={[
+                    'fv-taskbar-app',
+                    isRunning && `fv-taskbar-app--${state}`,
+                    item.windows.length > 1 && 'fv-taskbar-app--several',
+                  ].filter(Boolean).join(' ')}
+                  title={item.name}
+                  data-app={item.appId}
+                  onClick={() => handleItemClick(item)}
+                  onContextMenu={e => openItemMenu(e, item)}
+                  aria-label={item.name}
+                  aria-current={item.isFocused ? 'true' : undefined}
                 >
-                  <FontAwesomeIcon icon={iconDef} className="app" />
-                  <div className="fv-taskbar-indicator" />
+                  <AppIcon icon={item.icon} size={22} className="app" />
                 </button>
               );
-            }
-
-            return items;
-          })()}
-        </div>
+            })}
+          </div>
+        </ScrollArrows>
 
         {/* RIGHT ZONE: System controls */}
         <div className="fv-taskbar-right">
+          <button
+            type="button"
+            className="fv-notif-bell fv-taskbar-switcher"
+            onClick={() => setIsAppSwitcherOpen(open => !open)}
+            aria-label="Open App Switcher"
+            title="App Switcher"
+          >
+            <Icon name="windows" size={20} />
+          </button>
           <NotificationBell />
           {!showTopBar && <Clock className="fv-taskbar-clock" position={position} />}
         </div>
-
-        {isStartMenuOpen &&
-          <StartMenu
-            onToggle={setIsStartMenuOpen}
-            openWindow={(appId) => { openWindow(appId); setIsStartMenuOpen(false); }}
-            alignmentApp={toggleTaskbarAlignment}
-            menuButtonRef={menuButtonRef}
-            menuLeft={menuButtonRef.current?.getBoundingClientRect().left ?? 8}
-            onOpenSettings={() => {}}
-            onOpenPersonalization={() => {}}
-            onOpenLinuxMode={() => {}}
-            onOpenDevZone={() => {}}
-            onOpenWinSync={() => {}}
-            onOpenKDialer={() => {}}
-            onOpenMPlayer={() => {}}
-            onOpenToolsApp={() => {}}
-          />
-        }
       </div>
 
-      {/* Taskbar app context menu */}
-      {ctxMenu && (
-        <div
-          ref={ctxMenuRef}
-          className="app-switcher-context-menu"
-          style={{ position: 'fixed', left: ctxMenu.x, bottom: '52px', zIndex: 10000 }}
-        >
-          <div className="context-menu-title">
-            <FontAwesomeIcon
-              icon={resolveAppIcon(getApp(ctxMenu.appId)?.icon)}
-              style={{ marginRight: 8, opacity: 0.7 }}
-            />
-            {getApp(ctxMenu.appId)?.name || ctxMenu.appId}
-          </div>
-          <button
-            className="context-menu-item"
-            onClick={() => { openWindow(ctxMenu.appId); setCtxMenu(null); }}
-          >
-            <FontAwesomeIcon icon={faPlus} />
-            <span>Open new instance</span>
-          </button>
-          {ctxMenu.windowId && snapWindow && (
-            <>
-              <div className="context-menu-separator" />
-              <button
-                className="context-menu-item"
-                onClick={() => { snapWindow(ctxMenu.windowId!, 'left'); setCtxMenu(null); }}
-              >
-                <FontAwesomeIcon icon={faArrowsLeftRight} />
-                <span>Snap Left</span>
-              </button>
-              <button
-                className="context-menu-item"
-                onClick={() => { snapWindow(ctxMenu.windowId!, 'right'); setCtxMenu(null); }}
-              >
-                <FontAwesomeIcon icon={faArrowsLeftRight} style={{ transform: 'scaleX(-1)' }} />
-                <span>Snap Right</span>
-              </button>
-              {toggleMaximize && (
-                <button
-                  className="context-menu-item"
-                  onClick={() => { toggleMaximize(ctxMenu.windowId!); setCtxMenu(null); }}
-                >
-                  <FontAwesomeIcon icon={faWindowMaximize} />
-                  <span>Maximize Window</span>
-                </button>
-              )}
-            </>
-          )}
-          {ctxMenu.windowId && (
-            <>
-              <div className="context-menu-separator" />
-              <button
-                className="context-menu-item context-menu-danger"
-                onClick={() => { closeWindow(ctxMenu.windowId!); setCtxMenu(null); }}
-              >
-                <FontAwesomeIcon icon={faXmark} />
-                <span>Close app</span>
-              </button>
-            </>
-          )}
-        </div>
+      {isStartMenuOpen && (
+        <StartMenu
+          onClose={closeStartMenu}
+          openWindow={openWindow}
+          menuButtonRef={menuButtonRef}
+        />
+      )}
+
+      {menu && (
+        <ContextMenu
+          x={menu.x}
+          y={menu.y}
+          above
+          title={menu.item.name}
+          entries={getMenuEntries(menu.item)}
+          onClose={closeMenu}
+        />
       )}
     </>
   );

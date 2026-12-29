@@ -3,7 +3,7 @@
 .mplayer-container {
   width: 100%;
   height: 100%;
-  background: linear-gradient(135deg, #1e1b4b 0%, #0f172a 100%);
+  background: var(--bg-primary);
   color: var(--text-secondary);
   display: flex;
   flex-direction: column;
@@ -69,12 +69,12 @@
 .album-cover {
   width: 250px;
   height: 250px;
-  background: linear-gradient(135deg, var(--color-accent) 0%, #6366f1 100%);
+  background: linear-gradient(135deg, var(--color-accent) 0%, var(--color-accent-dark) 100%);
   border-radius: 20px;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 20px 60px rgba(139, 92, 246, 0.3);
+  box-shadow: 0 20px 60px color-mix(in srgb, var(--color-accent) 30%, transparent);
 }
 
 .vinyl-disc {
@@ -180,7 +180,7 @@
 
 .seek-bar::-webkit-slider-thumb:hover {
   transform: scale(1.2);
-  box-shadow: 0 0 10px rgba(139, 92, 246, 0.5);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--color-accent) 50%, transparent);
 }
 
 .control-buttons {
@@ -221,14 +221,14 @@
   font-size: 28px;
   cursor: pointer;
   transition: all 0.2s;
-  box-shadow: 0 10px 30px rgba(139, 92, 246, 0.3);
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--color-accent) 30%, transparent);
   flex-shrink: 0;
 }
 
 .play-btn:hover {
   background: var(--color-accent-dark);
   transform: scale(1.1);
-  box-shadow: 0 15px 40px rgba(139, 92, 246, 0.5);
+  box-shadow: 0 15px 40px color-mix(in srgb, var(--color-accent) 50%, transparent);
 }
 
 .volume-control {
@@ -308,7 +308,7 @@
 }
 
 .next-track.active {
-  background: rgba(139, 92, 246, 0.2);
+  background: color-mix(in srgb, var(--color-accent) 20%, transparent);
   border-color: var(--color-accent);
 }
 
@@ -399,7 +399,7 @@
 }
 
 .playlist-item.playing {
-  background: rgba(139, 92, 246, 0.2);
+  background: color-mix(in srgb, var(--color-accent) 20%, transparent);
   border-color: var(--color-accent);
 }
 
@@ -453,11 +453,11 @@
 }
 
 .play-track-btn {
-  background: rgba(139, 92, 246, 0.2);
+  background: color-mix(in srgb, var(--color-accent) 20%, transparent);
 }
 
 .play-track-btn:hover {
-  background: rgba(139, 92, 246, 0.4);
+  background: color-mix(in srgb, var(--color-accent) 40%, transparent);
   transform: scale(1.1);
 }
 
@@ -487,12 +487,12 @@
 }
 
 .mplayer-content::-webkit-scrollbar-thumb {
-  background: rgba(139, 92, 246, 0.3);
+  background: color-mix(in srgb, var(--color-accent) 30%, transparent);
   border-radius: 4px;
 }
 
 .mplayer-content::-webkit-scrollbar-thumb:hover {
-  background: rgba(139, 92, 246, 0.5);
+  background: color-mix(in srgb, var(--color-accent) 50%, transparent);
 }
 
 /* Responsive Design - Mobile Optimization */
@@ -533,7 +533,7 @@
     width: 200px;
     height: 200px;
     border-radius: 15px;
-    box-shadow: 0 15px 40px rgba(139, 92, 246, 0.3);
+    box-shadow: 0 15px 40px color-mix(in srgb, var(--color-accent) 30%, transparent);
   }
 
   .vinyl-disc {
@@ -788,4 +788,12 @@
     width: 18px;
     height: 18px;
   }
+}
+
+/* Keep the controls in view on low screens. */
+@media (max-height: 900px) {
+  .album-art { margin-bottom: 16px; }
+  .album-cover,
+  .no-track { width: 150px; height: 150px; }
+  .vinyl-disc { font-size: 90px; }
 }

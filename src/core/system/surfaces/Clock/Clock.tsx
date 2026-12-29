@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
+import { useNow } from '../../../../hooks/useNow';
 import type { ScreenEdge } from '../../layout';
 
 export interface ClockProps {
@@ -7,16 +8,7 @@ export interface ClockProps {
 }
 
 const Clock: React.FC<ClockProps> = ({ className = '', position = 'bottom' }) => {
-  const [date, setDate] = useState(new Date());
-
-  useEffect(() => {
-    const timerID = setInterval(() => {
-      setDate(new Date());
-    }, 1000);
-
-    return () => clearInterval(timerID);
-  }, []);
-
+  const date = useNow();
   const options: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit' };
   const currentTime = date.toLocaleTimeString([], options);
 

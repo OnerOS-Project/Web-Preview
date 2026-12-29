@@ -6,10 +6,7 @@ export interface SearchResult {
   title: string;
   subtitle?: string;
   icon?: string;
+  /** Where the result lives, for the footer of the search panel. */
+  path: string[];
   action: () => void;
-}
-
-export interface SearchResultGroup {
-  label: string;
-  results: SearchResult[];
 }

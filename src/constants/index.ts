@@ -1,3 +1,9 @@
+/** Shown on the desktop and in Settings; keep it equal to package.json. */
+export const APP_VERSION = '4.1.0';
+
+export const PREVIEW_REPOSITORY_URL = 'https://github.com/OnerOS-Project/Web-Preview';
+export const DE_REPOSITORY_URL = 'https://github.com/OnerOS-Project/OnerOS-DE';
+
 export const WINDOW_DEFAULTS = {
   MIN_WIDTH: 152,
   MIN_HEIGHT: 170,
@@ -19,6 +25,7 @@ export const STORAGE_KEYS = {
   THEME: 'os_theme',
   WALLPAPER_TYPE: 'os_wallpaper_type',
   WALLPAPER_COLOR: 'os_wallpaper_color',
+  WALLPAPER_FIT: 'os_wallpaper_fit',
   ACCENT_COLOR: 'os_accent_color',
   LINUXMODE_HISTORY: 'linuxmode_shell_history',
   KDIALER_CONTACTS: 'kdialer_contacts',

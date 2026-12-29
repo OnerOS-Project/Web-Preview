@@ -1,34 +1,32 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCheck } from '@fortawesome/free-solid-svg-icons';
 import { systemAlert } from '../../components/SystemAlert';
+import { copyText } from '../../utils/clipboard';
+import { loadJSON, saveJSON } from '../../utils/storage';
 import './winsync.css';
+
+const isActive = (share) => new Date(share.expires) > new Date();
 
 function WinSync() {
   const [activeTab, setActiveTab] = useState('clipboard');
   
   // Clipboard State
   const [clipboardText, setClipboardText] = useState('');
-  const [clipboardHistory, setClipboardHistory] = useState(() => {
-    const saved = localStorage.getItem('winsync_clipboard_history');
-    return saved ? JSON.parse(saved) : [];
-  });
+  const [clipboardHistory, setClipboardHistory] = useState(() => loadJSON('winsync_clipboard_history', []));
 
   // File Transfer State
-  const [fileTransferQueue, setFileTransferQueue] = useState(() => {
-    const saved = localStorage.getItem('winsync_file_transfers');
-    return saved ? JSON.parse(saved) : [];
-  });
+  const [fileTransferQueue, setFileTransferQueue] = useState(() =>
+    // A transfer that a reload interrupted can be started again.
+    loadJSON('winsync_file_transfers', []).map(file =>
+      (file.status === 'transferring' ? { ...file, status: 'ready', progress: 0 } : file)));
   const [transferCode, setTransferCode] = useState('');
   const [receiveCode, setReceiveCode] = useState('');
 
   // Quick Share State
   const [shareText, setShareText] = useState('');
   const [shareCode, setShareCode] = useState('');
-  const [sharedItems, setSharedItems] = useState(() => {
-    const saved = localStorage.getItem('winsync_shared_items');
-    return saved ? JSON.parse(saved) : [];
-  });
+  const [sharedItems, setSharedItems] = useState(() => loadJSON('winsync_shared_items', []).filter(isActive));
 
   // QR Code State
   const [qrInput, setQrInput] = useState('');
@@ -36,18 +34,27 @@ function WinSync() {
 
   // Link Shortener State
   const [longUrl, setLongUrl] = useState('');
-  const [shortLinks, setShortLinks] = useState(() => {
-    const saved = localStorage.getItem('winsync_short_links');
-    return saved ? JSON.parse(saved) : [];
-  });
+  const [shortLinks, setShortLinks] = useState(() => loadJSON('winsync_short_links', []));
 
   // Notes Sync State
   const [noteTitle, setNoteTitle] = useState('');
   const [noteContent, setNoteContent] = useState('');
-  const [syncedNotes, setSyncedNotes] = useState(() => {
-    const saved = localStorage.getItem('winsync_notes');
-    return saved ? JSON.parse(saved) : [];
-  });
+  const [editedNoteId, setEditedNoteId] = useState(null);
+  const [syncedNotes, setSyncedNotes] = useState(() => loadJSON('winsync_notes', []));
+
+  const transferTimers = useRef(new Set());
+  useEffect(() => {
+    const timers = transferTimers.current;
+    return () => timers.forEach(clearInterval);
+  }, []);
+
+  // Shares end after 24 hours, also while the window stays open.
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setSharedItems(items => (items.every(isActive) ? items : items.filter(isActive)));
+    }, 60000);
+    return () => clearInterval(timer);
+  }, []);
 
   // Clipboard Functions
   const pasteFromClipboard = async () => {
@@ -59,11 +66,8 @@ function WinSync() {
     }
   };
 
-  const copyToClipboard = (text) => {
-    navigator.clipboard.writeText(text).then(() => {
-      systemAlert('Copied to clipboard!', 'success');
-      addToClipboardHistory(text);
-    });
+  const copyToClipboard = async (text) => {
+    if (await copyText(text)) addToClipboardHistory(text);
   };
 
   const addToClipboardHistory = (text) => {
@@ -75,9 +79,12 @@ function WinSync() {
       date: new Date().toISOString()
     };
     
-    const updated = [newItem, ...clipboardHistory.slice(0, 19)]; // Keep last 20 items
-    setClipboardHistory(updated);
-    localStorage.setItem('winsync_clipboard_history', JSON.stringify(updated));
+    setClipboardHistory(items => {
+      // The same text again moves to the top; keep the last 20.
+      const updated = [newItem, ...items.filter(item => item.text !== text)].slice(0, 20);
+      saveJSON('winsync_clipboard_history', updated);
+      return updated;
+    });
   };
 
   const saveToClipboard = () => {
@@ -89,7 +96,7 @@ function WinSync() {
   const deleteClipboardItem = (id) => {
     const updated = clipboardHistory.filter(item => item.id !== id);
     setClipboardHistory(updated);
-    localStorage.setItem('winsync_clipboard_history', JSON.stringify(updated));
+    saveJSON('winsync_clipboard_history', updated);
   };
 
   const clearClipboardHistory = () => {
@@ -117,7 +124,7 @@ function WinSync() {
     
     const updated = [...transfers, ...fileTransferQueue];
     setFileTransferQueue(updated);
-    localStorage.setItem('winsync_file_transfers', JSON.stringify(updated));
+    saveJSON('winsync_file_transfers', updated);
     setTransferCode(code);
   };
 
@@ -131,26 +138,30 @@ function WinSync() {
             ? { ...item, progress, status: progress === 100 ? 'completed' : 'transferring' }
             : item
         );
-        localStorage.setItem('winsync_file_transfers', JSON.stringify(updated));
+        saveJSON('winsync_file_transfers', updated);
         return updated;
       });
       
       if (progress >= 100) {
         clearInterval(interval);
+        transferTimers.current.delete(interval);
       }
     }, 200);
+    transferTimers.current.add(interval);
   };
 
   const handleFileInput = (e) => {
     if (e.target.files.length > 0) {
       initiateFileTransfer(e.target.files);
+      // Choosing the same file again must count as a change.
+      e.target.value = '';
     }
   };
 
   const deleteTransfer = (id) => {
     setFileTransferQueue(prev => {
       const updated = prev.filter(item => item.id !== id);
-      localStorage.setItem('winsync_file_transfers', JSON.stringify(updated));
+      saveJSON('winsync_file_transfers', updated);
       return updated;
     });
   };
@@ -161,7 +172,7 @@ function WinSync() {
       return;
     }
 
-    const code = receiveCode.toUpperCase();
+    const code = receiveCode.trim().toUpperCase();
     const matchingFiles = fileTransferQueue.filter(f => f.code === code);
 
     if (matchingFiles.length === 0) {
@@ -176,7 +187,7 @@ function WinSync() {
           ? { ...item, status: 'received', progress: 100 }
           : item
       );
-      localStorage.setItem('winsync_file_transfers', JSON.stringify(updated));
+      saveJSON('winsync_file_transfers', updated);
       return updated;
     });
 
@@ -202,7 +213,7 @@ function WinSync() {
 
     const updated = [newShare, ...sharedItems];
     setSharedItems(updated);
-    localStorage.setItem('winsync_shared_items', JSON.stringify(updated));
+    saveJSON('winsync_shared_items', updated);
     setShareCode(code);
     setShareText('');
   };
@@ -210,11 +221,11 @@ function WinSync() {
   const deleteShare = (id) => {
     const updated = sharedItems.filter(item => item.id !== id);
     setSharedItems(updated);
-    localStorage.setItem('winsync_shared_items', JSON.stringify(updated));
+    saveJSON('winsync_shared_items', updated);
   };
 
   const retrieveShare = (code) => {
-    const item = sharedItems.find(s => s.code === code.toUpperCase());
+    const item = sharedItems.find(s => s.code === code.trim().toUpperCase() && isActive(s));
     if (item) {
       setShareText(item.text);
       copyToClipboard(item.text);
@@ -236,12 +247,20 @@ function WinSync() {
     setQrCode(qrDataUrl);
   };
 
-  const downloadQRCode = () => {
-    if (qrCode) {
+  const downloadQRCode = async () => {
+    if (!qrCode) return;
+    try {
+      // `download` is ignored for other sites, so the picture is fetched first.
+      const response = await fetch(qrCode);
+      if (!response.ok) throw new Error(response.statusText);
+      const url = URL.createObjectURL(await response.blob());
       const link = document.createElement('a');
-      link.href = qrCode;
+      link.href = url;
       link.download = 'qrcode.png';
       link.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      window.open(qrCode, '_blank', 'noopener');
     }
   };
 
@@ -265,7 +284,7 @@ function WinSync() {
 
     const updated = [newLink, ...shortLinks];
     setShortLinks(updated);
-    localStorage.setItem('winsync_short_links', JSON.stringify(updated));
+    saveJSON('winsync_short_links', updated);
     setLongUrl('');
     copyToClipboard(shortUrl);
   };
@@ -273,7 +292,7 @@ function WinSync() {
   const deleteShortLink = (id) => {
     const updated = shortLinks.filter(link => link.id !== id);
     setShortLinks(updated);
-    localStorage.setItem('winsync_short_links', JSON.stringify(updated));
+    saveJSON('winsync_short_links', updated);
   };
 
   // Notes Functions
@@ -284,16 +303,18 @@ function WinSync() {
     }
 
     const newNote = {
-      id: Date.now(),
+      id: editedNoteId ?? Date.now(),
       title: noteTitle,
       content: noteContent,
       date: new Date().toISOString(),
       synced: true
     };
 
-    const updated = [newNote, ...syncedNotes];
+    // An edited note takes the place of the old one.
+    const updated = [newNote, ...syncedNotes.filter(note => note.id !== editedNoteId)];
+    setEditedNoteId(null);
     setSyncedNotes(updated);
-    localStorage.setItem('winsync_notes', JSON.stringify(updated));
+    saveJSON('winsync_notes', updated);
     
     setNoteTitle('');
     setNoteContent('');
@@ -301,14 +322,16 @@ function WinSync() {
   };
 
   const loadNote = (note) => {
+    setEditedNoteId(note.id);
     setNoteTitle(note.title);
     setNoteContent(note.content);
   };
 
   const deleteNote = (id) => {
+    if (id === editedNoteId) setEditedNoteId(null);
     const updated = syncedNotes.filter(note => note.id !== id);
     setSyncedNotes(updated);
-    localStorage.setItem('winsync_notes', JSON.stringify(updated));
+    saveJSON('winsync_notes', updated);
   };
 
   const formatFileSize = (bytes) => {
@@ -597,7 +620,14 @@ function WinSync() {
             {qrCode && (
               <div className="qr-output-section">
                 <div className="qr-code-display">
-                  <img src={qrCode} alt="QR Code" />
+                  <img
+                    src={qrCode}
+                    alt="QR Code"
+                    onError={() => {
+                      setQrCode('');
+                      systemAlert('The QR code service is not available', 'warning');
+                    }}
+                  />
                 </div>
                 <div className="qr-actions">
                   <button onClick={downloadQRCode}>Download QR Code</button>

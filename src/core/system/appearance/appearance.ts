@@ -14,7 +14,6 @@
 
 import { STORAGE_KEYS } from '../../../constants';
 import {
-  ALL_TASKBAR_CLASSES,
   ALL_BODY_CLASSES,
   DEFAULT_THEME_ID,
   getThemeById,
@@ -28,27 +27,26 @@ import {
   restoreAccentColor,
   removeInjectedAccentStyle,
 } from './accent';
+import { updateFavicon } from './favicon';
+import { applyPreferences, resetPreferences } from '../preferences/desktopPreferences';
 
 // ===== Theme Application =====
 
 /**
  * Apply a theme to the DOM.
- * Handles body classes, taskbar classes, and cursor.
+ * Handles body classes and cursor; the Taskbar renders its own theme class,
+ * because React would drop classes that are added behind its back.
  * Does NOT persist — caller is responsible for persistence.
  */
 export function applyThemeToDOM(themeId: number): void {
-  const taskbar = document.getElementById('os-taskbar');
   const body = document.body;
-  if (!taskbar || !body) return;
 
   const theme = getThemeById(themeId);
 
   // Remove all known theme classes
-  ALL_TASKBAR_CLASSES.forEach(cls => taskbar.classList.remove(cls));
   ALL_BODY_CLASSES.forEach(cls => body.classList.remove(cls));
 
   // Apply new theme classes
-  if (theme.taskbarClass) taskbar.classList.add(theme.taskbarClass);
   if (theme.bodyClass) body.classList.add(theme.bodyClass);
 
   // Apply cursor
@@ -71,6 +69,7 @@ export function setTheme(themeId: number): number {
   } else {
     // Clear inline accent overrides so theme CSS variables take effect
     clearInlineAccentStyles();
+    updateFavicon(theme.accentColor);
   }
 
   localStorage.setItem(STORAGE_KEYS.THEME, String(validId));
@@ -99,47 +98,62 @@ export function cycleTheme(current: number): number {
 
 // ===== Wallpaper =====
 
-/**
- * Wallpaper types supported.
- */
-export type WallpaperType = 'default' | 'color';
+/** Pictures of OnerOS DE, and the former picture of the Web Preview. */
+export const WALLPAPERS = [
+  { id: 'default', name: 'Lake sunset', image: '/img/wallpapers/lake-sunset.png', thumbnail: '/img/wallpapers/thumbnails/lake-sunset.png' },
+  { id: 'aurora', name: 'Aurora', image: '/img/wallpapers/aurora.png', thumbnail: '/img/wallpapers/thumbnails/aurora.png' },
+  { id: 'misty-forest', name: 'Misty forest', image: '/img/wallpapers/misty-forest.png', thumbnail: '/img/wallpapers/thumbnails/misty-forest.png' },
+  { id: 'dunes', name: 'Dunes', image: '/img/wallpapers/dunes.png', thumbnail: '/img/wallpapers/thumbnails/dunes.png' },
+  { id: 'hills', name: 'Hills', image: '/img/wallpapers/hills.png', thumbnail: '/img/wallpapers/thumbnails/hills.png' },
+  { id: 'classic', name: 'Classic', image: '/img/Wallpaper.webp', thumbnail: '/img/Wallpaper.webp' },
+] as const;
+
+/** `color`, or the id of a picture in WALLPAPERS. */
+export type WallpaperType = typeof WALLPAPERS[number]['id'] | 'color';
+export type WallpaperFit = 'fill' | 'fit';
+
+export const DEFAULT_WALLPAPER_COLOR = '#1a5743';
+
+export function isWallpaperType(value: string | null): value is WallpaperType {
+  return value === 'color' || WALLPAPERS.some(w => w.id === value);
+}
+
+export function getStoredWallpaper(): { type: WallpaperType; color: string; fit: WallpaperFit } {
+  const type = localStorage.getItem(STORAGE_KEYS.WALLPAPER_TYPE);
+  return {
+    type: isWallpaperType(type) ? type : 'default',
+    color: localStorage.getItem(STORAGE_KEYS.WALLPAPER_COLOR) || DEFAULT_WALLPAPER_COLOR,
+    fit: localStorage.getItem(STORAGE_KEYS.WALLPAPER_FIT) === 'fit' ? 'fit' : 'fill',
+  };
+}
 
 /**
- * Apply wallpaper to the desktop background element.
+ * Apply wallpaper to the desktop. The lock screen shows the same picture, so
+ * it is kept in CSS variables on <body>.
  */
-export function applyWallpaper(type: WallpaperType, color?: string): void {
-  const background = document.getElementById('os-background');
-  if (!background) return;
-
-  if (type === 'default') {
-    background.style.backgroundImage = 'url("/public/img/Wallpaper.webp")';
-    background.style.backgroundColor = '';
-  } else if (type === 'color' && color) {
-    background.style.backgroundImage = 'none';
-    background.style.backgroundColor = color;
-  }
+export function applyWallpaper(type: WallpaperType, color?: string, fit: WallpaperFit = getStoredWallpaper().fit): void {
+  const css = document.body.style;
+  const picture = WALLPAPERS.find(w => w.id === type);
+  css.setProperty('--wallpaper-image', picture ? `url("${process.env.PUBLIC_URL || ''}${picture.image}")` : 'none');
+  css.setProperty('--wallpaper-color', type === 'color' && color ? color : '#181818');
+  css.setProperty('--wallpaper-size', fit === 'fit' ? 'contain' : 'cover');
 }
 
 /**
  * Persist wallpaper settings.
  */
-export function persistWallpaper(type: WallpaperType, color?: string): void {
-  if (type === 'default') {
-    localStorage.setItem(STORAGE_KEYS.WALLPAPER_TYPE, 'default');
-  } else {
-    localStorage.setItem(STORAGE_KEYS.WALLPAPER_TYPE, 'color');
-    if (color) localStorage.setItem(STORAGE_KEYS.WALLPAPER_COLOR, color);
-  }
+export function persistWallpaper(type: WallpaperType, color?: string, fit?: WallpaperFit): void {
+  localStorage.setItem(STORAGE_KEYS.WALLPAPER_TYPE, type);
+  if (color) localStorage.setItem(STORAGE_KEYS.WALLPAPER_COLOR, color);
+  if (fit) localStorage.setItem(STORAGE_KEYS.WALLPAPER_FIT, fit);
 }
 
 /**
  * Restore wallpaper from localStorage.
  */
-export function restoreWallpaper(): { type: WallpaperType; color: string | null } {
-  const type = (localStorage.getItem(STORAGE_KEYS.WALLPAPER_TYPE) as WallpaperType) || 'default';
-  const color = localStorage.getItem(STORAGE_KEYS.WALLPAPER_COLOR);
-  applyWallpaper(type, color || undefined);
-  return { type, color };
+export function restoreWallpaper(): void {
+  const { type, color, fit } = getStoredWallpaper();
+  applyWallpaper(type, color, fit);
 }
 
 // ===== Full Reset =====
@@ -148,16 +162,16 @@ export function restoreWallpaper(): { type: WallpaperType; color: string | null 
  * Reset all appearance to defaults.
  */
 export function resetAppearance(): void {
-  // Reset theme
-  setTheme(DEFAULT_THEME_ID);
-
-  // Reset accent
+  // Reset accent first: setTheme stores the accent of the theme
   resetAccentColor();
+  setTheme(DEFAULT_THEME_ID);
 
   // Reset wallpaper
   localStorage.removeItem(STORAGE_KEYS.WALLPAPER_TYPE);
   localStorage.removeItem(STORAGE_KEYS.WALLPAPER_COLOR);
+  localStorage.removeItem(STORAGE_KEYS.WALLPAPER_FIT);
   applyWallpaper('default');
+  resetPreferences();
 
   // Clean up any injected style elements
   removeInjectedAccentStyle();
@@ -184,12 +198,15 @@ export function restoreAppearance(): number {
 
   // Restore accent color only if theme supports it
   const theme = getThemeById(themeId);
+  updateFavicon(theme.accentColor);
   if (theme.supportsAccentColors) {
     restoreAccentColor();
   } else {
     clearInlineAccentStyles();
     removeInjectedAccentStyle();
   }
+
+  applyPreferences();
 
   // Restore wallpaper
   restoreWallpaper();

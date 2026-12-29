@@ -9,3 +9,4 @@ export {
   markAsRead,
   markAllAsRead,
 } from './notificationStore';
+export { useNotifications } from './useNotifications';

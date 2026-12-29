@@ -1,5 +1,5 @@
 export interface TopBarConfig {
-  showWeather: boolean;
+  showWorkspaces: boolean;
   showSearch: boolean;
   showTime: boolean;
 }

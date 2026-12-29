@@ -6,7 +6,7 @@
 /* ===== TABLET (max-width: 768px) ===== */
 @media screen and (max-width: 768px) {
   /* Taskbar must be fixed on touch devices so it's always visible */
-  #os-taskbar {
+  #os-taskbar:not(.oneros2026-theme) {
     position: fixed !important;
     bottom: 0 !important;
     left: 0 !important;
@@ -15,41 +15,25 @@
     width: 100% !important;
   }
 
-  /* Window sizing */
-  .window {
-    width: calc(100vw - 16px) !important;
-    left: 8px !important;
-    top: 8px !important;
-    margin: 0 !important;
-    min-width: calc(100vw - 16px) !important;
-  }
-
-  .window.maximized {
-    width: 100vw !important;
-    left: 0 !important;
-    top: 0 !important;
-    height: calc(100vh - 48px) !important;
-  }
-
-  #os-taskbar .apps {
+  #os-taskbar:not(.oneros2026-theme) .apps {
     gap: 4px !important;
   }
 
-  #os-taskbar .apps button {
+  #os-taskbar:not(.oneros2026-theme) .apps button {
     padding: 6px 10px !important;
     font-size: 14px !important;
   }
 
-  #os-taskbar .menu {
+  #os-taskbar:not(.oneros2026-theme) .menu {
     padding: 4px !important;
   }
 
-  #os-taskbar #clock h3 {
-    font-size: 20px !important;
+  #os-taskbar:not(.oneros2026-theme) #clock h3 {
+    font-size: 13px !important;
   }
 
   /* Start Menu */
-  #menu-start {
+  body:not(.oneros2026-mode) #menu-start {
     width: calc(100vw - 16px) !important;
     max-width: 400px !important;
     left: 8px !important;
@@ -70,7 +54,7 @@
 
 /* ===== MOBILE (max-width: 480px) ===== */
 @media screen and (max-width: 480px) {
-  #os-taskbar {
+  #os-taskbar:not(.oneros2026-theme) {
     position: fixed !important;
     bottom: 0 !important;
     left: 0 !important;
@@ -78,121 +62,64 @@
     width: 100% !important;
   }
 
-  .window {
-    width: calc(100vw - 8px) !important;
-    left: 4px !important;
-    top: 4px !important;
-    border-radius: 4px !important;
-    margin: 0 !important;
-  }
-
-  .window .border-window {
-    border-width: 2px !important;
-  }
-
-  .draggable-window {
+  body:not(.oneros2026-mode) .draggable-window {
     padding: 4px 8px !important;
   }
 
-  .draggable-window span {
+  body:not(.oneros2026-mode) .draggable-window span {
     font-size: 0.8rem !important;
   }
 
-  .actions {
+  body:not(.oneros2026-mode) .actions {
     gap: 6px !important;
   }
 
-  #os-taskbar .apps {
+  #os-taskbar:not(.oneros2026-theme) .apps {
     gap: 2px !important;
   }
 
-  #os-taskbar .apps button {
+  #os-taskbar:not(.oneros2026-theme) .apps button {
     padding: 4px 8px !important;
     font-size: 12px !important;
   }
 
-  #os-taskbar .search-bar {
+  #os-taskbar:not(.oneros2026-theme) .search-bar {
     display: none !important;
   }
 
-  #os-taskbar .mobile-search-icon {
+  #os-taskbar:not(.oneros2026-theme) .mobile-search-icon {
     display: flex !important;
   }
 
-  #os-taskbar .menu {
+  #os-taskbar:not(.oneros2026-theme) .menu {
     padding: 3px !important;
   }
 
-  #os-taskbar .menu-square {
+  #os-taskbar:not(.oneros2026-theme) .menu-square {
     width: 10px !important;
     height: 10px !important;
   }
 
-  #os-taskbar #clock h3 {
-    font-size: 16px !important;
+  #os-taskbar:not(.oneros2026-theme) #clock h3 {
+    font-size: 12px !important;
   }
 
   /* Start menu full width on mobile */
-  #menu-start {
+  body:not(.oneros2026-mode) #menu-start {
     width: calc(100vw - 8px) !important;
     left: 4px !important;
     bottom: 50px !important;
     border-radius: 8px !important;
   }
-
-  /* App content mobile */
-  .personalization-content {
-    padding: 12px !important;
-  }
-
-  .personalization-sections {
-    flex-direction: column !important;
-    gap: 16px !important;
-  }
-
-  .personalization-section {
-    padding: 12px !important;
-  }
-
-  .personalization-actions {
-    flex-direction: column !important;
-    gap: 8px !important;
-  }
-
-  .personalization-actions button {
-    width: 100% !important;
-    padding: 12px !important;
-  }
-
-  /* Settings app mobile */
-  .settings-grid {
-    max-width: 100% !important;
-  }
-
-  .settings-card {
-    padding: 10px 12px !important;
-  }
 }
 
 /* ===== SMALL MOBILE (max-width: 360px) ===== */
 @media screen and (max-width: 360px) {
-  .window {
-    width: 100vw !important;
-    left: 0 !important;
-    top: 0 !important;
-    border-radius: 0 !important;
-    border-width: 2px !important;
-  }
-
-  .draggable-window {
+  body:not(.oneros2026-mode) .draggable-window {
     padding: 3px 6px !important;
   }
 
-  .draggable-window span {
-    font-size: 0.7rem !important;
-  }
-
-  #os-taskbar {
+  #os-taskbar:not(.oneros2026-theme) {
     position: fixed !important;
     bottom: 0 !important;
     left: 0 !important;
@@ -200,7 +127,7 @@
     width: 100% !important;
   }
 
-  #os-taskbar .apps button {
+  #os-taskbar:not(.oneros2026-theme) .apps button {
     padding: 3px 6px !important;
     font-size: 11px !important;
   }
@@ -209,7 +136,7 @@
 /* ===== TOUCH DEVICE OPTIMIZATIONS ===== */
 @media (hover: none) and (pointer: coarse) {
   /* Larger touch targets */
-  .actions div {
+  body:not(.oneros2026-mode) .actions div {
     width: 32px !important;
     height: 32px !important;
     display: flex !important;
@@ -217,7 +144,7 @@
     justify-content: center !important;
   }
 
-  #os-taskbar .apps button {
+  #os-taskbar:not(.oneros2026-theme) .apps button {
     min-height: 44px !important;
     min-width: 44px !important;
   }
@@ -242,19 +169,132 @@
     height: 40px !important;
   }
 
-  .settings-card {
-    min-height: 56px !important;
-  }
 }
 
 /* ===== LANDSCAPE MOBILE ===== */
 @media screen and (max-width: 768px) and (orientation: landscape) {
-  .window {
-    height: calc(100vh - 60px) !important;
-    top: 4px !important;
+
+  body:not(.oneros2026-mode) #menu-start {
+    max-height: 70vh;
+  }
+}
+
+/* ===== WINDOWS ON PHONES ===== */
+/* They fill the screen (isMobile in workArea.ts), so they need no frame. */
+@media (max-width: 768px), (max-height: 480px) {
+  #window-frame .window {
+    --frame-line: 0px !important;
+    min-width: 0;
+    min-height: 0;
+    border-radius: 0;
+    box-shadow: none;
   }
 
-  #menu-start {
-    max-height: 70vh;
+  #window-frame .window .border-window {
+    border-width: 0 !important;
+  }
+
+  .draggable-window {
+    cursor: default;
+  }
+
+  /* A window that always fills the screen cannot be maximized. */
+  #window-frame .window .actions > .action-maximize {
+    display: none !important;
+  }
+}
+
+/* ===== TASKBAR ON PHONES ===== */
+/* The programs get the space between the menu and the clock, and scroll in it. */
+@media (max-width: 768px) {
+  #os-taskbar:not(.oneros2026-theme):not(.macos-theme) .fv-taskbar-left,
+  #os-taskbar:not(.oneros2026-theme):not(.macos-theme) .fv-taskbar-right {
+    flex: 0 0 auto;
+    margin: 0;
+    padding: 0;
+  }
+
+  #os-taskbar:not(.oneros2026-theme):not(.macos-theme) .fv-taskbar-center {
+    position: static;
+    flex: 1 1 0;
+    justify-content: flex-start;
+    min-width: 0;
+    max-width: none;
+    margin: 0 4px;
+    transform: none;
+  }
+
+  #os-taskbar:not(.oneros2026-theme) .apps button {
+    flex-shrink: 0;
+  }
+
+  #os-taskbar:not(.oneros2026-theme):not(.macos-theme) #clock {
+    position: static;
+    padding: 4px 6px;
+  }
+
+  #os-taskbar:not(.oneros2026-theme) #clock h3 {
+    margin: 0 !important;
+    white-space: nowrap;
+  }
+}
+
+/* Arrows lie above the ends of the scrolled apps, which fade out below them. */
+.fv-taskbar-arrow {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .fv-taskbar-arrow {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 26px;
+    align-self: stretch;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #fff;
+    cursor: pointer;
+  }
+
+  .fv-taskbar-arrow--left { margin-right: -26px; }
+  .fv-taskbar-arrow--right { margin-left: -26px; }
+
+  /* The gap of this dock must not make the list narrower either. */
+  #os-taskbar.macos-theme .fv-taskbar-arrow--left { margin-right: -32px; }
+  #os-taskbar.macos-theme .fv-taskbar-arrow--right { margin-left: -32px; }
+
+  #os-taskbar.win95-theme .fv-taskbar-arrow,
+  #os-taskbar.macos-theme .fv-taskbar-arrow { color: #000; }
+
+  .fv-taskbar-arrow:active { opacity: 0.6; }
+
+  #os-taskbar .fv-taskbar-center {
+    --fade-left: 0px;
+    --fade-right: 0px;
+    margin: 0 2px;
+    gap: 0;
+    scroll-padding-inline: 28px;
+    -webkit-mask-image: linear-gradient(90deg, transparent calc(var(--fade-left) * 0.8), #000 var(--fade-left), #000 calc(100% - var(--fade-right)), transparent calc(100% - var(--fade-right) * 0.8));
+    mask-image: linear-gradient(90deg, transparent calc(var(--fade-left) * 0.8), #000 var(--fade-left), #000 calc(100% - var(--fade-right)), transparent calc(100% - var(--fade-right) * 0.8));
+  }
+
+  #os-taskbar .fv-taskbar-arrow--left + .fv-taskbar-center { --fade-left: 30px; }
+  #os-taskbar .fv-taskbar-center:has(+ .fv-taskbar-arrow--right) { --fade-right: 30px; }
+
+  /* Narrower buttons, so that more of them fit; they keep the full height. */
+  #os-taskbar .apps button {
+    width: 38px !important;
+    min-width: 38px !important;
+    margin: 0 !important;
+    padding-right: 0 !important;
+    padding-left: 0 !important;
+  }
+
+  #os-taskbar.macos-theme .apps button {
+    margin: 0 2px !important;
   }
 }

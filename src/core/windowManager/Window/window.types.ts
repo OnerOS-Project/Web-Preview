@@ -28,32 +28,43 @@ export interface WindowData {
   src?: string;
   type?: WindowType;
   component?: React.ComponentType<any>;
-  position?: WindowPosition;
   appId?: string;
   icon?: string;
   minSize?: WindowSize;
   maxSize?: WindowSize;
   zIndex?: number;
-  isFocused?: boolean;
   isMinimized?: boolean;
-  isMaximized?: boolean;
-  isOpen?: boolean;
   isClosing?: boolean;
-  layoutMode?: WindowLayoutMode;
-  prevBounds?: WindowBounds;
+  layoutMode: WindowLayoutMode;
+  /** Geometry while floating; kept while the window is snapped or maximized. */
+  bounds: WindowBounds;
+  /** Workspace from 1 to 4. */
+  workspace: number;
   externalUrl?: string;
+  /** Extra props for an internal app, such as the settings page to show. */
+  args?: Record<string, unknown>;
 }
 
 export interface WindowProps {
   windowData: WindowData;
+  /** Where the window is on the screen. */
+  rect: WindowBounds;
+  workArea: WindowBounds;
+  isActive: boolean;
+  /** On another workspace, or minimized. The app keeps running. */
+  isHidden: boolean;
   onClose: (id: string) => void;
   onFocus: (id: string) => void;
   onMinimize: (id: string) => void;
   onSnap: (id: string, mode: WindowLayoutMode) => void;
+  /** Set the geometry of a floating window. */
+  onPlace: (id: string, bounds: WindowBounds) => void;
 }
 
 export interface WindowHeaderProps {
   title: string;
+  icon?: string;
+  isMaximized?: boolean;
   externalUrl?: string;
   onDoubleClick: () => void;
   onMinimize: () => void;
@@ -64,4 +75,5 @@ export interface WindowHeaderProps {
 export interface WindowContentProps {
   windowData: WindowData;
   onFocus: () => void;
+  onClose: () => void;
 }

@@ -1,14 +1,19 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { applyAccentColor } from '../../core/system/appearance';
+import { getAllApps, isAppRegistered } from '../../core/apps';
+import { WALLPAPERS, applyAccentColor, applyWallpaper, getStoredWallpaper, isWallpaperType } from '../../core/system/appearance';
+import { loadJSON, saveJSON } from '../../utils/storage';
 import './linuxmode.css';
 
-function LinuxMode() {
+const HISTORY_KEY = 'linuxmode_shell_history';
+const MAX_COMMAND_HISTORY = 500;
+
+function LinuxMode({ onClose }) {
   const [history, setHistory] = useState([]);
   const [currentCommand, setCurrentCommand] = useState('');
-  const [commandHistory, setCommandHistory] = useState([]);
+  const [commandHistory, setCommandHistory] = useState(() => loadJSON(HISTORY_KEY, []));
   const [historyIndex, setHistoryIndex] = useState(-1);
   const [currentPath, setCurrentPath] = useState('/');
-  const [cmatrixInterval, setCmatrixInterval] = useState(null);
+  const cmatrixRef = useRef(null);
   const terminalEndRef = useRef(null);
   const inputRef = useRef(null);
 
@@ -52,31 +57,23 @@ function LinuxMode() {
     }
   };
 
-  useEffect(() => {
-    // Load command history from localStorage
-    const savedHistory = localStorage.getItem('linuxmode_shell_history');
-    if (savedHistory) {
-      try {
-        const parsed = JSON.parse(savedHistory);
-        setCommandHistory(parsed);
-      } catch (e) {
-        console.error('Failed to load shell history:', e);
-      }
-    }
+  const wallpaperTypes = [...WALLPAPERS.map(w => w.id), 'color'].join(', ');
 
+  /** Returns whether it was running. */
+  const stopCmatrix = () => {
+    const wasRunning = cmatrixRef.current !== null;
+    clearInterval(cmatrixRef.current);
+    cmatrixRef.current = null;
+    return wasRunning;
+  };
+
+  useEffect(() => {
     setHistory([
       { type: 'info', content: 'OnerOS Linux Mode Terminal v1.0' },
       { type: 'info', content: 'Type "help" for available commands.' },
       { type: 'info', content: '' }
     ]);
-
-    // Cleanup cmatrix on unmount
-    return () => {
-      if (cmatrixInterval) {
-        clearInterval(cmatrixInterval);
-      }
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    return () => clearInterval(cmatrixRef.current);
   }, []);
 
   useEffect(() => {
@@ -93,18 +90,19 @@ function LinuxMode() {
 
   const executeCommand = (cmd) => {
     const trimmedCmd = cmd.trim();
+    setCurrentCommand('');
     if (!trimmedCmd) return;
 
     // Add to command history and save to localStorage
-    const updatedHistory = [...commandHistory, trimmedCmd];
+    const updatedHistory = [...commandHistory, trimmedCmd].slice(-MAX_COMMAND_HISTORY);
     setCommandHistory(updatedHistory);
-    localStorage.setItem('linuxmode_shell_history', JSON.stringify(updatedHistory));
+    saveJSON(HISTORY_KEY, updatedHistory);
     setHistoryIndex(-1);
 
     // Add command to display history
     setHistory(prev => [...prev, { type: 'command', content: `${getPrompt()} ${trimmedCmd}` }]);
 
-    const args = trimmedCmd.split(' ');
+    const args = trimmedCmd.split(/\s+/);
     const command = args[0].toLowerCase();
 
     let output = '';
@@ -139,7 +137,7 @@ function LinuxMode() {
     exit          - Close terminal window
 
     System settings:
-    wallpaper_type    - 'default' or 'color'
+    wallpaper_type    - ${wallpaperTypes}
     wallpaper_color   - Hex color code (e.g., #1a5743)
     accent_color      - Hex color code (e.g., #47b895)`;
         break;
@@ -165,6 +163,10 @@ function LinuxMode() {
           }  
         }
         break;
+      case 'pwd':
+        output = currentPath;
+        break;
+
       case 'cd':
         if (args.length < 2) {
           setCurrentPath('/home');
@@ -192,10 +194,12 @@ function LinuxMode() {
           } else {
             newPath = currentPath === '/' ? `/${args[1]}` : `${currentPath}/${args[1]}`;
           }
-          newPath = newPath.replace(/\/+/g, '/');
+          newPath = newPath.replace(/\/+/g, '/').replace(/(.)\/$/, '$1');
           
           // Check if directory exists
-          if (fileSystem[newPath] && fileSystem[newPath].type === 'dir') {
+          if (fileSystem[newPath]?.type === 'file') {
+            output = `cd: ${args[1]}: Not a directory`;
+          } else if (fileSystem[newPath]?.type === 'dir') {
             setCurrentPath(newPath);
             output = '';
           } else {
@@ -337,7 +341,7 @@ DESCRIPTION
     Get and set system configuration.
 
 SETTINGS
-    wallpaper_type     Background type (default/color)
+    wallpaper_type     Background type (${wallpaperTypes})
     wallpaper_color    Background color (#hex)
     accent_color       Theme accent color (#hex)
 
@@ -425,10 +429,18 @@ DESCRIPTION
         if (args.length < 2) {
           output = 'Usage: toilet [options] text\nTry: toilet Hello, toilet -f banner Text, toilet --metal Cool';
         } else {
-          const text = args.filter(a => !a.startsWith('-')).slice(1).join(' ') || args[args.length - 1];
-          const hasBanner = args.includes('-f') && args[args.indexOf('-f') + 1] === 'banner';
-          const hasBlock = args.includes('-f') && args[args.indexOf('-f') + 1] === 'block';
-          const hasSmall = args.includes('-f') && args[args.indexOf('-f') + 1] === 'small';
+          const fontAt = args.indexOf('-f');
+          const font = fontAt > 0 ? args[fontAt + 1] : 'standard';
+          const text = args
+            .filter((arg, i) => i > 0 && !arg.startsWith('-') && (fontAt < 0 || i !== fontAt + 1))
+            .join(' ');
+          if (!text) {
+            output = 'toilet: missing text';
+            break;
+          }
+          const hasBanner = font === 'banner';
+          const hasBlock = font === 'block';
+          const hasSmall = font === 'small';
           const hasMetal = args.includes('--metal');
           const hasGay = args.includes('--gay');
           
@@ -437,7 +449,7 @@ DESCRIPTION
           if (hasBanner) {
             // Banner style - large block letters
             const chars = text.toUpperCase().split('');
-            asciiArt = chars.map(char => {
+            const letters = chars.map(char => {
               switch(char) {
                 case 'O': return '  ██████╗ \n ██╔═══██╗\n ██║   ██║\n ██║   ██║\n ╚██████╔╝\n  ╚═════╝ ';
                 case 'N': return ' ███╗   ██╗\n ████╗  ██║\n ██╔██╗ ██║\n ██║╚██╗██║\n ██║ ╚████║\n ╚═╝  ╚═══╝';
@@ -450,7 +462,12 @@ DESCRIPTION
                 case ' ': return '     \n     \n     \n     \n     \n     ';
                 default: return ` ${char}  \n ${char}  \n ${char}  \n ${char}  \n ${char}  \n    `;
               }
-            }).join('  ');
+            }).map(letter => letter.split('\n'));
+            // Letters stand next to each other, so they are joined line by line.
+            asciiArt = letters[0].map((_, line) => letters.map(letter => {
+              const width = Math.max(...letter.map(part => part.length));
+              return letter[line].padEnd(width);
+            }).join(' ')).join('\n');
           } else if (hasBlock) {
             // Block style
             asciiArt = `
@@ -485,11 +502,8 @@ DESCRIPTION
 
       case 'cmatrix':
         // Clear any existing cmatrix
-        if (cmatrixInterval) {
-          clearInterval(cmatrixInterval);
-          setCmatrixInterval(null);
-        }
-        
+        stopCmatrix();
+
         output = 'Starting Matrix... Press Ctrl+C to stop\n';
         setHistory(prev => [...prev, { type: 'output', content: output, color: '#00ff00' }]);
         
@@ -498,8 +512,7 @@ DESCRIPTION
         
         const interval = setInterval(() => {
           if (matrixLines >= 15) {
-            clearInterval(interval);
-            setCmatrixInterval(null);
+            stopCmatrix();
             return;
           }
           
@@ -517,7 +530,7 @@ DESCRIPTION
           matrixLines++;
         }, 100);
         
-        setCmatrixInterval(interval);
+        cmatrixRef.current = interval;
         // Don't set output, we already added to history
         output = '';
         break;
@@ -665,10 +678,9 @@ DESCRIPTION
               // Trigger system panic after a short delay
               setTimeout(() => {
                 // Hide taskbar
-                const taskbar = document.querySelector('.taskbar');
-                if (taskbar) {
-                  taskbar.style.display = 'none';
-                }
+                document.querySelectorAll('#os-taskbar, #os-topbar').forEach(bar => {
+                  bar.style.display = 'none';
+                });
                 
                 // Freeze the system
                 const background = document.getElementById('os-background');
@@ -751,10 +763,7 @@ Please reload the page to restart the system.
 
       case 'exit':
         output = 'Closing terminal...';
-        setTimeout(() => {
-          const closeBtn = document.querySelector('.window .actions div:last-child');
-          closeBtn?.click();
-        }, 500);
+        setTimeout(() => onClose?.(), 500);
         break;
 
       case 'os-settings':
@@ -796,8 +805,8 @@ Please reload the page to restart the system.
 
             switch (key) {
               case 'wallpaper_type':
-                if (value !== 'default' && value !== 'color') {
-                  output = `os-settings: invalid value for wallpaper_type\nValid values: default, color`;
+                if (!isWallpaperType(value)) {
+                  output = `os-settings: invalid value for wallpaper_type\nValid values: ${wallpaperTypes}`;
                   isValid = false;
                 } else {
                   storageKey = 'os_wallpaper_type';
@@ -827,27 +836,12 @@ Please reload the page to restart the system.
 
             if (isValid && storageKey) {
               localStorage.setItem(storageKey, value);
-              output = `${key} set to ${value}\nReload the page or use Personalization app to apply changes.`;
+              output = `${key} set to ${value}`;
               
               // Apply settings immediately
               if (key === 'wallpaper_type' || key === 'wallpaper_color') {
-                const background = document.getElementById('os-background');
-                if (background) {
-                  if (key === 'wallpaper_type' && value === 'default') {
-                    background.style.backgroundImage = 'url("/public/img/Wallpaper.webp")';
-                    background.style.backgroundColor = '';
-                  } else if (key === 'wallpaper_type' && value === 'color') {
-                    const color = localStorage.getItem('os_wallpaper_color') || '#1a5743';
-                    background.style.backgroundImage = 'none';
-                    background.style.backgroundColor = color;
-                  } else if (key === 'wallpaper_color') {
-                    const wallpaperType = localStorage.getItem('os_wallpaper_type');
-                    if (wallpaperType === 'color') {
-                      background.style.backgroundImage = 'none';
-                      background.style.backgroundColor = value;
-                    }
-                  }
-                }
+                const wallpaper = getStoredWallpaper();
+                applyWallpaper(wallpaper.type, wallpaper.color);
               } else if (key === 'accent_color') {
                 applyAccentColor(value);
               }
@@ -903,15 +897,7 @@ Example: os-event debug run os:reload`;
           output = 'os-app: missing subcommand\nUsage: os-app run [app_name] | os-app list';
         } else if (args[1] === 'list') {
           output = `Available applications:
-  settings         - System Settings
-  personalization  - Wallpaper & Accent Color
-  linuxmode        - Linux Mode Terminal
-  devzone          - Developer Tools
-  winsync          - Windows Sync Tools
-  google           - Google (web)
-  facebook         - Facebook (web)
-  bing             - Bing Search (web)
-  calculator       - Calculator (web)
+${getAllApps().map(app => `  ${app.id.padEnd(16)} - ${app.name}${app.src ? ' (web)' : ''}`).join('\n')}
 
 Usage: os-app run [app_name]
 Example: os-app run devzone`;
@@ -920,9 +906,8 @@ Example: os-app run devzone`;
             output = 'os-app run: missing app name\nUsage: os-app run [app_name]';
           } else {
             const appName = args[2].toLowerCase();
-            const validApps = ['settings', 'personalization', 'linuxmode', 'devzone', 'winsync', 'google', 'facebook', 'bing', 'calculator'];
-            
-            if (validApps.includes(appName)) {
+
+            if (isAppRegistered(appName)) {
               try {
                 window.dispatchEvent(new CustomEvent('os:app_run', { 
                   detail: { app: appName } 
@@ -948,8 +933,6 @@ Example: os-app run devzone`;
     if (output) {
       setHistory(prev => [...prev, { type: 'output', content: output }]);
     }
-
-    setCurrentCommand('');
   };
 
   const handleKeyDown = (e) => {
@@ -977,9 +960,7 @@ Example: os-app run devzone`;
     } else if (e.key === 'c' && e.ctrlKey) {
       e.preventDefault();
       // Stop cmatrix if running
-      if (cmatrixInterval) {
-        clearInterval(cmatrixInterval);
-        setCmatrixInterval(null);
+      if (stopCmatrix()) {
         setHistory(prev => [...prev, { type: 'output', content: '^C', color: '#ffff00' }]);
       }
       setCurrentCommand('');
@@ -994,10 +975,7 @@ Example: os-app run devzone`;
     } else if (e.key === 'l' && e.ctrlKey) {
       e.preventDefault();
       setHistory([]);
-      if (cmatrixInterval) {
-        clearInterval(cmatrixInterval);
-        setCmatrixInterval(null);
-      }
+      stopCmatrix();
     }
   };
 

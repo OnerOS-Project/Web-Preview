@@ -11,6 +11,11 @@ const Bootloader: React.FC<BootloaderProps> = () => {
   return (
     <div id="os-loader">
       <p>OnerOS</p>
+      <div className="os-loader-squares" aria-hidden="true">
+        <span />
+        <span />
+        <span />
+      </div>
     </div>
   );
 };
