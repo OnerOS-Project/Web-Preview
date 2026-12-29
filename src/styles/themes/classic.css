@@ -70,17 +70,34 @@
 }
 
 /* ===== Start button of Windows 95 ===== */
-/* Low and flat; the space above and below it in the taskbar can be clicked too. */
+/* The bar is as low as the button allows. The space around the button can be
+   clicked too. */
+@media (min-width: 769px) {
+  #os-taskbar.win95-theme {
+    height: 36px;
+  }
+
+  #os-taskbar.win95-theme .apps button,
+  #os-taskbar.win95-theme .fv-notif-bell {
+    height: 30px;
+    min-height: 0 !important;
+  }
+
+  body.win95-mode .fv-startmenu {
+    bottom: 36px;
+  }
+}
+
 #os-taskbar.win95-theme .menu {
   position: relative;
   box-sizing: border-box;
   width: auto;
   min-width: 0;
-  height: 24px !important;
+  height: 30px !important;
   min-height: 0;
   margin: 0;
-  padding: 0 5px 0 4px !important;
-  gap: 5px !important;
+  padding: 0 12px 0 8px !important;
+  gap: 9px !important;
   border: 2px solid;
   border-color: #fff #404040 #404040 #fff !important;
 }
@@ -88,7 +105,7 @@
 #os-taskbar.win95-theme .menu::before {
   content: '';
   position: absolute;
-  inset: -12px -6px;
+  inset: -7px -6px;
 }
 
 #os-taskbar.win95-theme .menu:active,
@@ -99,20 +116,20 @@
 #os-taskbar.win95-theme .fv-taskbar-menu-icon {
   align-content: center;
   justify-content: center;
-  grid-template-columns: repeat(2, 7px);
+  grid-template-columns: repeat(2, 8px);
   gap: 1px;
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
 }
 
 #os-taskbar.win95-theme .menu .menu-square {
-  width: 7px !important;
-  height: 7px !important;
+  width: 8px !important;
+  height: 8px !important;
 }
 
 #os-taskbar.win95-theme .menu::after {
   margin: 0;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1;
 }
 
