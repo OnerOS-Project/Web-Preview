@@ -69,6 +69,24 @@
   background: #6e6e6e;
 }
 
+/* ===== Title bars of the windows in the background ===== */
+body.win95-mode .window:not(.active) .draggable-window {
+  background: linear-gradient(90deg, #808080 0%, #b5b5b5 100%);
+  color: #dcdcdc;
+}
+
+body.winxp-mode .window:not(.active) .border-window {
+  border-color: #7a96df;
+}
+
+body.winxp-mode .window:not(.active) .draggable-window {
+  background: linear-gradient(180deg, #7a96df 0%, #9db5ea 100%);
+}
+
+body.winxp-mode .window:not(.active) .actions > div {
+  opacity: 0.75;
+}
+
 /* ===== Window buttons ===== */
 body.win95-mode .window .actions,
 body.winxp-mode .window .actions {
@@ -176,26 +194,47 @@ body.macos-mode .window:not(.active) .actions:not(:hover) > div {
   background: #d1d1d6;
 }
 
+/* Ubuntu: equal round buttons, and only the close button of the active window
+   has the colour of the theme. */
+body.ubuntu-mode .window .actions {
+  flex-shrink: 0;
+  gap: 8px;
+  margin-right: 10px;
+}
+
 body.ubuntu-mode .window .actions > div {
   width: 20px;
   height: 20px;
+  border: 0;
+  background: rgba(255, 255, 255, 0.16);
 }
 
-body.ubuntu-mode .window .window-action-external {
-  border-color: #8a8a8a;
-  background: #6e6e6e;
+body.ubuntu-mode .window .actions > div:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+body.ubuntu-mode .window.active .actions > .action-close {
+  background: #e95420;
+}
+
+body.ubuntu-mode .window .actions > .action-close:hover {
+  background: #f0703f;
 }
 
 body.ubuntu-mode .window .actions svg {
   width: 12px;
   height: 12px;
-  stroke-width: 2.8;
+  color: #fff;
+  stroke-width: 2.6;
 }
 
-body.ubuntu-mode .window .actions .action-close svg,
-body.ubuntu-mode .window .actions .action-minimize svg,
 body.ubuntu-mode .window .actions .action-maximize svg {
-  color: #2b2b2b;
+  width: 11px;
+  height: 11px;
+}
+
+body.ubuntu-mode .window:not(.active) .actions svg {
+  opacity: 0.7;
 }
 
 @media (hover: none) and (pointer: coarse) {
@@ -208,6 +247,7 @@ body.ubuntu-mode .window .actions .action-maximize svg {
   body.ubuntu-mode .window .actions > div { width: 26px; height: 26px; }
 
   body.macos-mode .window .actions svg { width: 15px; height: 15px; }
+  body.ubuntu-mode .window .actions svg { width: 14px; height: 14px; }
 }
 
 /* ===== macOS dock ===== */

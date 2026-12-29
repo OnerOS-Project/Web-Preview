@@ -100,7 +100,7 @@ code {
 }
 
 #clock h3 {
-  font-size: 27px;
+  font-size: 15px;
   margin: 12px;
 }
 
@@ -179,7 +179,7 @@ code {
   min-width: 152px;
   border-radius: 8px;
   color: white;
-  font-size: 20px;
+  font-size: 14px;
   font-family: sans-serif;
   box-sizing: border-box;
   background: var(--bg-secondary, #1e1e1e);
@@ -916,33 +916,6 @@ body.ubuntu-mode .window .actions div {
 
 body.ubuntu-mode .window .actions div svg {
   font-size: 10px;
-}
-
-body.ubuntu-mode .window .actions .action-close {
-  background: linear-gradient(180deg, #f4a99a 0%, #e8766a 100%);
-  border-color: #d5533e;
-}
-
-body.ubuntu-mode .window .actions .action-close svg {
-  color: #ffffff;
-}
-
-body.ubuntu-mode .window .actions .action-minimize {
-  background: linear-gradient(180deg, #f6e5a8 0%, #f3d46d 100%);
-  border-color: #d9b74a;
-}
-
-body.ubuntu-mode .window .actions .action-minimize svg {
-  color: #ffffff;
-}
-
-body.ubuntu-mode .window .actions .action-maximize {
-  background: linear-gradient(180deg, #9ad2a5 0%, #73c282 100%);
-  border-color: #56a065;
-}
-
-body.ubuntu-mode .window .actions .action-maximize svg {
-  color: #ffffff;
 }
 
 /* Ubuntu Menu Start */
